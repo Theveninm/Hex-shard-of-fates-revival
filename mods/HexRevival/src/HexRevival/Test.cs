@@ -1115,6 +1115,14 @@ namespace HexRevival
                 case "viewinfo": return ViewTrace.Info(string.Join(" ", parts, 1, parts.Length - 1));   // dev: "viewinfo <card name>" (ViewTrace)
                 case "mercsheet": return MercSheetUi.Command(parts);   // dev: "mercsheet <name>" opens an owned mercenary's sheet; "mercsheet dump"
                 case "forcerandom": return DevRandom.Command(parts);   // dev: "forcerandom value <n> | card <name> | off" (see DevRandom)
+                case "battlereward":   // dev: "battlereward <node key>" (AZ2/Node004, kukatan/NodeN...) = that battle won by the current champion: its reward window
+                    if (parts.Length < 2) return "usage: battlereward <node key>";
+                    Progression.OnCampaignBattleWon(GameClient.Instance.PlayerProfile.GetCurrentChampion().Id, parts[1]);
+                    return "reward of " + parts[1];
+                case "questreward":   // dev: "questreward <script>" (q_ar_midnight_special...) = that quest's turn-in reward for the current champion
+                    if (parts.Length < 2) return "usage: questreward <script>";
+                    Progression.OnQuestFinished(GameClient.Instance.PlayerProfile.GetCurrentChampion().Id, parts[1]);
+                    return "reward of quest " + parts[1];
                 case "talents":   // dev: "talents open" (the current champion's talent window), "talents list", "talents press <name>" (as a click)
                     {
                         UIChampionTalentViewModel tv = null;
