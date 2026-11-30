@@ -154,7 +154,7 @@ namespace HexRevival
         {
             GameObject b = UiClone.Copy(src, name);
             UiClone.Strip(b);
-            ShiftX(b, dx);
+            UiClone.ShiftX(b, dx);
             // Once per object: the game's buttons carry two UIButton components (one for the look), each would run it
             // (one click crafted twice, Criesener, 2026-10-31).
             HashSet<GameObject> wired = new HashSet<GameObject>();
@@ -171,17 +171,6 @@ namespace HexRevival
             return b;
         }
 
-        /// <summary>Moves a copy sideways: through its anchors when it is an anchored widget (they would put it back).</summary>
-        private static void ShiftX(GameObject g, float dx)
-        {
-            UIRect r = g.GetComponent<UIRect>();
-            if (r != null && r.isAnchored)
-            {
-                foreach (UIRect.AnchorPoint a in new[] { r.leftAnchor, r.rightAnchor }) if (a.target != null) a.absolute += Mathf.RoundToInt(dx);
-                r.ResetAndUpdateAnchors();
-            }
-            else g.transform.localPosition += new Vector3(dx, 0f, 0f);
-        }
 
         private static void SetButton(GameObject b, string text, bool enabled)
         {

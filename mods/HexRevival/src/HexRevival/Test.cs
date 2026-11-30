@@ -1111,6 +1111,10 @@ namespace HexRevival
                         }
                         return bp.Length > 0 ? bp.ToString() : "no binding under " + q;
                     }
+                case "viewtrace": return ViewTrace.Command(parts);   // dev: "viewtrace <card name>|off" (ViewTrace)
+                case "viewinfo": return ViewTrace.Info(string.Join(" ", parts, 1, parts.Length - 1));   // dev: "viewinfo <card name>" (ViewTrace)
+                case "mercsheet": return MercSheetUi.Command(parts);   // dev: "mercsheet <name>" opens an owned mercenary's sheet; "mercsheet dump"
+                case "forcerandom": return DevRandom.Command(parts);   // dev: "forcerandom value <n> | card <name> | off" (see DevRandom)
                 case "battlereward":   // dev: "battlereward <node key>" (AZ2/Node004, kukatan/NodeN...) = that battle won by the current champion: its reward window
                     if (parts.Length < 2) return "usage: battlereward <node key>";
                     Progression.OnCampaignBattleWon(GameClient.Instance.PlayerProfile.GetCurrentChampion().Id, parts[1]);

@@ -145,6 +145,13 @@ Still PLACEHOLDER there: how many items a legendary (2) and a primal (3) chest h
 | Booster chest rarity | no chest | common | players' 2015 chest survey (93 of 93 common) |
 | Hometown sparring reward | no hometown | 50 gold, 100 XP | Amaz, Let's Play part 2 9:15 |
 
+## Unified gems, dismissing mercenaries (2026-11-30)
+
+| What | Was | Now | Source / why |
+|---|---|---|---|
+| Unified gems (account option "Crafting: one gem per color, no rarity", off by default) | one gem per card copy, of its rarity | 1 / 10 / 100 / 1,000 gems of its color by rarity; crafting a card 2 / 20 / 200 / 2,000 | PLACEHOLDER: Talekith's proposal; the original had no crafting |
+| Dismissing a mercenary (its sheet's "Dismiss" button) | not possible | 1,000 gold × its rarity (Common 1 … Legendary 4) | PLACEHOLDER: Talekith's proposal; the original had no way to get rid of a mercenary |
+
 ## Checked against Hex Codex and the HEX wiki (2026-10-30)
 Two new sources: Hex Codex (hex-codex.romosjr.workers.dev, Src.HexCodex: a tournament database of 46,674 decks, and an
 arena page quoting the game's own texts) and the HEX fandom wiki (hextcg.fandom.com, Src.Wiki: 1,227 pages, mostly
@@ -241,6 +248,7 @@ were server-side or came from other players; only new sources (forums, wiki, dat
 | Battlegrounds.cs:1371 | so a win gives 1 star). Never below 0 stars (PLACEHOLDER). Returns true if it was a ladder match. |
 | CampaignBoat.cs:136 | of a voyage, 1 time in 3 (PLACEHOLDER chance; it fits 2 to 4 calm voyages before). Saves where a sea quest was |
 | CampaignBoat.cs:148 | PLACEHOLDER: chance that Scylla and Charybdis wake at the start of a voyage.</summary> |
+| Crafting.cs:92 | Unified gems a tier is worth: what a copy of that rarity breaks down into (1, 10, 100, 1000; Talekith's proposal: PLACEHOLDER).</summary> |
 | DuelingPit.cs:21 | chosen deck against another of the five, piloted by the AI with its "- AI" version (which one: PLACEHOLDER, drawn |
 | Dungeons.cs:428 | PLACEHOLDER: the blast's victim plays second |
 | Dungeons.cs:604 | Which room: PLACEHOLDER, one battle room of the run drawn at random (not the final one); the original server |
@@ -257,6 +265,7 @@ were server-side or came from other players; only new sources (forums, wiki, dat
 | MemoryAudit.cs:58 | Below this largest free block of address space, a restart is advised. PLACEHOLDER: the crashes reported |
 | Mercenaries.cs:270 | Where the challenges are: see Dungeons.PickMercNode (PLACEHOLDER). Not reproduced before 1.2.19. |
 | Mercenaries.cs:272 | Gold per upgrade (the 2016 Steam thread; the same for every level and mercenary: PLACEHOLDER).</summary> |
+| Mercenaries.cs:532 | Gold per rarity step for a dismissed mercenary (Talekith's proposal, 2026-11-30: PLACEHOLDER).</summary> |
 | NodeScripts.cs:126 | Sapphire Gate: open once The Blood Beneath is accepted (PLACEHOLDER, inferred: user's choice 2026-11-05). The gate |
 | PackContents.cs:15 | each card's or item's own chance. Not in the original game; the odds are the mod's (PLACEHOLDER where they are). |
 | Packs.cs:31 | (common, uncommon, rare) of a wheel prize came (Zymmer.Wheel*); both as tabulated by Src.HexServer. PLACEHOLDER: the |

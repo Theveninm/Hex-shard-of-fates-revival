@@ -58,4 +58,5 @@ Here is the list of the elements that are already known to be missing or placeho
 • **Dueling Pit**: which deck the AI picks
 • **Account XP**: Siege games give none, Battlegrounds wins give 50 like PvE wins (the real values aren't known)
 • **Champion levels 16–20** (account option, off by default, not in the original): 20,000 XP per level is a guess; only 4 of the 24 level 30 talents were finished by the original team; the others are marked "Unfinished" and do nothing
+• **Unified crafting gems and dismissing mercenaries** (not in the original; the gem option is off by default): the rates (1/10/100/1,000 gems by rarity, 1,000 gold × rarity per mercenary) are a player's proposal
 • **Low memory warning**: after a level load, if the game is close to running out of memory, it asks you to restart. The threshold (128 MB in one block) is a guess
