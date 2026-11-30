@@ -37,6 +37,7 @@ namespace HexRevival
             SteamGuide2016,// "HexTCG Comprehensive New Player Guide", Steam, 2016
             Video,         // reward windows read on gameplay videos (2016-2018), see docs/PROGRESSION.md
             Zymmer,        // "Zymmer's notes": a player's catalogue of every card, equipment and mercenary with where it was obtained (see Zymmer.cs)
+            Player,        // a player's report of a reward window the mod's videos do not show (named in the comment)
             Placeholder,   // no source: chosen for the mod
         }
 
@@ -204,8 +205,12 @@ namespace HexRevival
             { "devonshire/NodeK", R(550, 400) },
             { "devonshire/NodeL", new Reward { Gold = 750, Xp = 650, Packs = 1, PackName = "Devonshire Keep", Source = Src.Video } },
 
-            // ---- AZ2 map battles (Src.Video, MyHotStream Underworld run; the same for both factions: PLACEHOLDER for the
-            // Ardent side of faction nodes). Packs: Loot.AZ2Pack. Not given: the mercenaries of Augustine and Katsuhiro (mercenaries are not implemented).
+            // ---- AZ2 map battles (Src.Video, MyHotStream Underworld and Ardent runs; the same for both factions: PLACEHOLDER
+            // for the side of a faction node no video shows). Packs: Loot.AZ2Pack.
+            // The keys are the map's node ids (campaign/az02/nodes), not the numbers in the encounters' names: George Gorge is
+            // Node004, its encounter "AZ 2 - NODE 8 - George Gorge - Flock of Seagulls". Until 1.2.45 its reward was filed
+            // under Node008, and the nodes with no entry here (Whisper Delta, Peterson Woods, Scamman Rock, Deathless Path and
+            // every node past Bowles Overlook) gave the 100 gold / 100 XP default (TalekithOP, 2026-11-26).
             // Lurking Crocodile: the card of the champion's race (Src.Video: Necrotic Voice of Tombs, Water Elemental part 25
             // [MLVuON_wMH8] 14:39 and MHS UW 2017-03-02 [fa4fv5aPHeU] 6:40; Elf Festival Barker, MHS Ardent 2017-06-19
             // [0ZQZBRur6k8] 6:50; Phoenix Guard Tactician, KVC part 1 Sanzang). See RaceRewards "crocodile".
@@ -213,7 +218,8 @@ namespace HexRevival
             { "AZ2/Node038", R(0, 625, "Aryndel Warden", "Sister of the Herd (mercenary)") },   // and her mercenary (KVC)
             { "AZ2/Node043", R(0, 650, "Legendary Stardust") },               // Monk of the Six Strikes (KVC)
             { "AZ2/Node006", new Reward { Gold = 600, Xp = 425, Packs = 1, PackName = Loot.AZ2Pack, Source = Src.Video } },   // Winter Moon
-            { "AZ2/Node008", R(0, 400, "Common Stardust") },                  // Flock of Seagulls
+            { "AZ2/Node003", R(0, 300) },                                     // Whisper Delta, Captain Chumspike (MHS Ardent 2017-06-20 [UOxfKKkr1iE] 6:09)
+            { "AZ2/Node004", R(0, 400, "Common Stardust", "Common Stardust") }, // George Gorge, Flock of Seagulls (MHS Ardent 2017-07-18 [4iL3t8FB9Qs] 15:37: "Common Stardust 2")
             { "AZ2/Node009", R(0, 450, "Katsuhiro (mercenary)") },                       // Katsuhiro, and his mercenary
             { "AZ2/Node011", new Reward { Gold = 400, Xp = 450, Packs = 1, PackName = Loot.AZ2Pack, Source = Src.Video } },   // Hired Horn Picaroon
             { "AZ2/Node013", new Reward { Xp = 500, Packs = 1, PackName = Loot.AZ2Pack, Source = Src.Video } },   // Orchin
@@ -225,6 +231,24 @@ namespace HexRevival
             { "AZ2/Node028", new Reward { Gold = 400, Xp = 450, Packs = 1, PackName = Loot.AZ2Pack, Source = Src.Video } },   // Puke Troll
             { "AZ2/Node030", R(0, 450, "Augustine (mercenary)") },                       // Augustine, and his mercenary with his deck
             { "AZ2/Node032", R(0, 425, "Uncommon Stardust") },                // Bog Walker
+            // Peterson Woods (Princess Victoria) and Scamman Rock (Midnight Shepherd): no video of the mod's shows them;
+            // Src.Player: TalekithOP read 500 gold / 600 XP for both on the MyHotStream Ardent playlist (2026-11-26).
+            { "AZ2/Node014", new Reward { Gold = 500, Xp = 600, Source = Src.Player } },
+            { "AZ2/Node023", new Reward { Gold = 500, Xp = 600, Source = Src.Player } },
+            { "AZ2/Node024", R(0, 450) },                                     // Deathless Path, Paladin of the Necropolis (MHS Ardent 2017-09-05 [UzhR9mjTSr0] 6:00)
+            { "AZ2/Node034", R(0, 650) },                                     // Starfire Tributary: Rune Ear Hierophant (MHS Ardent 2017-12-12 [THefw8bBc-8] 5:49), Doomspore (MHS UW 2017-08-31 [d0XL7xe1IKg] 7:35)
+            { "AZ2/Node035", R(600, 650, "Fungus Liberation Front") },       // Pruitt Grove, Greenpaw Emancipator (MHS UW 2017-09-01 [JXTuTgUr0So] 12:11)
+            { "AZ2/Node037", new Reward { Xp = 675, Packs = 1, PackName = Loot.AZ2Pack, Source = Src.Video } },   // Bowles Overlook, Wandering Totem (MHS Ardent 2017-12-19 [7K5lQOZ5Cfk] 7:01)
+            // Mithral Falls, Eurig the Robomancer (MHS Ardent 2018-03-02 [1J8Yu111AQU] 9:12; one run: whether the three pieces are fixed is not known)
+            { "AZ2/Node048", R(500, 700, "Gelatinous Overcoat", "Fanged Barrier", "Trench Knife") },
+            { "AZ2/Node049", R(0, 675) },                                     // The Gallows, Gallows Ghasts (MHS UW 2017-12-08 [DVfA-gi95mQ] 7:20)
+            { "AZ2/Node050", new Reward { Gold = 650, Xp = 650, Packs = 1, PackName = Loot.AZ2Pack, Source = Src.Video } },   // Gobbler (MHS UW 2017-12-14 [PoUPgddGRls] 16:06)
+            { "AZ2/Node051", new Reward { Xp = 675, Packs = 1, PackName = Loot.AZ2Pack, Source = Src.Video } },   // Harp Rock (MHS Ardent 2018-02-27 [xOf_x46evsk] 11:01)
+            { "AZ2/Node052", new Reward { Xp = 700, Packs = 1, PackName = Loot.AZ2Pack, Source = Src.Video } },   // Obsidian Ridge, Obsidian Cyclops (MHS Ardent 2018-02-22 [Y7UyIvaqQXw] 9:40)
+            { "AZ2/Node053", R(700, 800, "Mad Aradam Cultist") },             // Mountain of Madness, Mad Aradam (MHS UW 2018-01-04 [ussmLJw0_hs] 14:35)
+            { "AZ2/Node054", R(700, 800, "Pained Existence") },               // Mountain of Conflagration, Savvas (MHS Ardent 2018-03-01 [xev-IdOBxtY] 9:33)
+            { "AZ2/Node055", new Reward { Gold = 650, Xp = 750, Packs = 1, PackName = Loot.AZ2Pack, Source = Src.Video } },   // Bogberg (MHS Ardent 2018-02-26 [6h6Hb-H_HZM] 14:05)
+            // Still the default, no source: Mithral River (Constantina, Underworld), Sporeburg (secret).
             // ---- AZ2 sea battles (Src.Video, Ardent run "The Reckoning"; the Underworld run adds its racial bonus line).
             // XP to the champion; 1 ship talent point for the first win over the three storms and Bloodhorn.
             { "AZ2/NodeB01", new Reward { Xp = 625, Packs = 1, PackName = Loot.AZ2Pack, ShipTalentPoints = 1, Source = Src.Video } },   // Cloud Queen
@@ -558,6 +582,11 @@ namespace HexRevival
             { "q_redhand_raiders", new Reward { Gold = 750, Xp = 1100, Cards = new[] { "Darkspire Acolyte" }, Source = Src.Video } },   // Two Tomahawks (KVC)
             { "q_boat_pirates", new Reward { Gold = 500, Xp = 1000, Cards = new[] { "Hired Horn Captain" }, Source = Src.Video } },
             { "q_alachian_sea", new Reward { Gold = 700, Xp = 1100, Source = Src.Video, Note = "+ a card not identified" } },
+            // Midnight Special (Marshal Josephina, Ardent). Src.Player: TalekithOP, MyHotStream Ardent playlist (2026-11-26);
+            // until 1.2.45 the unknown-quest default (300 gold). Victoria's Secret (Ada, Underworld) is its Underworld
+            // counterpart: the same reward with the Underworld card, PLACEHOLDER.
+            { "q_ar_midnight_special", new Reward { Gold = 650, Xp = 1000, Cards = new[] { "For the Ardent!" }, Source = Src.Player } },
+            { "q_uw_victorias_secret", new Reward { Gold = 650, Xp = 1000, Cards = new[] { "Underworld Reinforcements" }, Source = Src.Placeholder } },
             { "q_petulent_picaroons", new Reward { Gold = 500, Xp = 800, Cards = new[] { "Hired Horn Cutthroat" }, Source = Src.Video } },
             { "q_brutecrown_bluff", new Reward { Gold = 1100, Xp = 1500, Packs = 1, PackName = "Brutecrown Bluff", Source = Src.Video } },
             { "q_kraken", new Reward { Gold = 1300, Xp = 1800, Packs = 1, PackName = "Kraken's Cove", Source = Src.Video } },
@@ -1252,7 +1281,13 @@ namespace HexRevival
                 foreach (UID u in winners)
                     if (!Server.IsAIId(u)) won = true;
             Campaign.OpponentDefeated = won && ss != null && AiChampionsDead(ss);
-            if (Arena.OnGameEnded(won)) return;   // the arena's own rewards (see Arena)
+            if (Arena.OnGameEnded(won))
+            {
+                // The arena's own rewards (see Arena), and a PvE win's account XP like any other battle against the AI
+                // (ZymmerOP, 2026-11-26: Frost Ring Arena wins gave none).
+                if (won) AddAccountXp(PveWinXp);
+                return;
+            }
             if (Siege.OnGameEnded(won)) return;   // no account XP for Siege battles: PLACEHOLDER, not known
             if (Battlegrounds.OnGameEnded(won) || Battlegrounds.OnLadderGameEnded(won))
             {

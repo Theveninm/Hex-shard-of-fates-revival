@@ -572,6 +572,8 @@ namespace HexRevival
 
         private static List<CardTemplate> s_BasicShards;
 
+        private static bool OriginalArt(CardTemplate t) { return t.m_CardImagePath != null && t.m_CardImagePath.IndexOf("PVP0001", StringComparison.OrdinalIgnoreCase) >= 0; }
+
         /// <summary>One basic shard of each kind (Blood, Diamond, Ruby, Sapphire, Wild).</summary>
         private static List<CardTemplate> BasicShards()
         {
@@ -579,7 +581,15 @@ namespace HexRevival
             s_BasicShards = new List<CardTemplate>();
             ECardShards seen = ECardShards.Unknown;
             List<CardTemplate> all = new List<CardTemplate>(Singleton<TemplateManager>.Instance.Cards.Values);
-            all.Sort((a, b) => string.CompareOrdinal(a.m_Name, b.m_Name));
+            // Each basic shard has two versions (Basic_Shards): the original picture (Sets\_ArtSource\PVP0001\...) and a
+            // later one (a0008809-a0008813, the Siege-era art). The original first: the sealed gauntlet's reserves showed
+            // the later Blood and Diamond shards (ZymmerOP, 2026-11-26), as the order between the two was the game's.
+            all.Sort((a, b) =>
+            {
+                int byName = string.CompareOrdinal(a.m_Name, b.m_Name);
+                if (byName != 0) return byName;
+                return OriginalArt(b).CompareTo(OriginalArt(a));
+            });
             foreach (CardTemplate t in all)
             {
                 if (t == null || !t.IsBasicResource()) continue;
@@ -1231,6 +1241,8 @@ namespace HexRevival
             Run r = RunOf(id);
             switch (sub)
             {
+                case "shards":   // dev: "bg shards" = the basic shards a limited deck gets (name, picture)
+                    return string.Join("\n", BasicShards().ConvertAll(bs => bs.m_Name + " " + bs.m_Id + " " + bs.m_CardImagePath).ToArray());
                 case "state":
                     string res = "ladder " + Data.Ladder.ConstructedStars + " stars";
                     foreach (Run x in Data.Runs)

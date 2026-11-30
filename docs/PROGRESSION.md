@@ -482,13 +482,18 @@ mercenaries of the game data; the four unfinished ones, build tag FutureRelease,
 | Scion of Uruunaz | Dragon's Blood Deck (Game), the Kickstarter Champion tier's starter deck and above, granted July 2017 (HexTcg2017; tier: Stigro 2026-11-08) | the Kickstarter Champion tier code and above, or KS-DRAGONSBLOOD alone (with the Uruunaz The Merciless Sleeve, the alternate art of Uruunaz the Merciless, whose picture is the sleeve's, the cards its equipment is made for, 4 copies each (PLACEHOLDER counts): Tome of Uruunaz ("Entrusted only to his scion", Stigro 2026-11-08), Blightbark Vampire, Naive Lackey, Blightbark Thrall; Nefarious Corruptor, Violet's Attendant and six equipment; the rest of the deck list is unknown, Hex Codex has none) |
 | Kickstarter, GenCon 2013/2014, Salty Sam (tournament reward) | out of the game | not obtainable |
 
-### Rewards (Video, MyHotStream Underworld run, unless noted)
+### Rewards (Video, MyHotStream Underworld and Ardent runs, unless noted)
+
+Keys are the map's node ids (campaign/az02/nodes), not the numbers in the encounters' names (George Gorge is Node004, its
+encounter "NODE 8"). Until 1.2.45 Flock of Seagulls was filed under Node008, and the nodes missing from the table gave
+the 100 gold / 100 XP default (TalekithOP, 2026-11-26).
 
 | Battle | Gold | XP | Items |
 |---|---|---|---|
 | Lurking Crocodile (Node001) | 0 | 350 | the race's card: Necrotic Voice of Tombs (WE part 25, MHS UW), Elf Festival Barker (MHS Ardent), Human Phoenix Guard Tactician (KVC); other races PLACEHOLDER (their "AZ2 Encounters" rare) |
 | Winter Moon (Node006) | 600 | 425 | AZ2 pack |
-| Flock of Seagulls (Node008) | 0 | 400 | Common Stardust |
+| Captain Chumspike (Whisper Delta, Node003; MHS Ardent 2017-06-20) | 0 | 300 | — |
+| Flock of Seagulls (George Gorge, Node004; MHS Ardent 2017-07-18 15:37) | 0 | 400 | 2 Common Stardust |
 | Katsuhiro (Node009) | 0 | 450 | his mercenary |
 | Hired Horn Picaroon (Node011) | 400 | 450 | AZ2 pack |
 | Orchin (Node013) | 0 | 500 | AZ2 pack |
@@ -502,6 +507,19 @@ mercenaries of the game data; the four unfinished ones, build tag FutureRelease,
 | Bog Walker (Node032) | 0 | 425 | Uncommon Stardust |
 | Sister of the Herd (Node038, KVC) | 0 | 625 | Aryndel Warden + her mercenary |
 | Monk of the Six Strikes (Node043, KVC) | 0 | 650 | Legendary Stardust |
+| Princess Victoria (Peterson Woods, Node014) / Midnight Shepherd (Scamman Rock, Node023) | 500 | 600 | — (Player: TalekithOP, MHS Ardent playlist; not in the videos the mod has) |
+| Paladin of the Necropolis (Deathless Path, Node024; MHS Ardent 2017-09-05) | 0 | 450 | — |
+| Rune Ear Hierophant / Doomspore (Starfire Tributary, Node034; MHS Ardent 2017-12-12, UW 2017-08-31) | 0 | 650 | — |
+| Greenpaw Emancipator (Pruitt Grove, Node035; MHS UW 2017-09-01; Ardent side PLACEHOLDER: the same) | 600 | 650 | Fungus Liberation Front |
+| Wandering Totem (Bowles Overlook, Node037; MHS Ardent 2017-12-19) | 0 | 675 | AZ2 pack |
+| Eurig the Robomancer (Mithral Falls, Node048; MHS Ardent 2018-03-02, one run) | 500 | 700 | Gelatinous Overcoat, Fanged Barrier, Trench Knife |
+| Gallows Ghasts (The Gallows, Node049; MHS UW 2017-12-08) | 0 | 675 | — |
+| Gobbler (Node050; MHS UW 2017-12-14) | 650 | 650 | AZ2 pack |
+| Harp Rock (Node051; MHS Ardent 2018-02-27) | 0 | 675 | AZ2 pack |
+| Obsidian Cyclops (Obsidian Ridge, Node052; MHS Ardent 2018-02-22) | 0 | 700 | AZ2 pack |
+| Mad Aradam (Mountain of Madness, Node053; MHS UW 2018-01-04) | 700 | 800 | Mad Aradam Cultist |
+| Savvas (Mountain of Conflagration, Node054; MHS Ardent 2018-03-01) | 700 | 800 | Pained Existence |
+| Bogberg (Node055; MHS Ardent 2018-02-26) | 650 | 750 | AZ2 pack |
 | Sea (Ardent run): Hired Horn Scum / Chumspike / Bloodhorn | 350 / 500 / 600 | 675 | Bloodhorn: 1 ship talent point |
 | Sea: Cloud Queen / Cloud King / Storm of the Century | 0 | 625 / 650 / 650 | AZ2 pack, 1 ship talent point each |
 | Sea: Hardshell Deepwalker / Saltmage / Overseer | 0 / 0 / 400 | 650 / 625 / 650 | Hardshell Infantry / Hardshell Wizard / — |
@@ -515,11 +533,13 @@ mercenaries of the game data; the four unfinished ones, build tag FutureRelease,
 | Kraken: Algae Cave H (talk) / Magaidh L / Spirit of the Sea O / Kraken P | 200 / 550 / 600 / 750 | 0 / 500 / 550 / 600 | Kraken's Cove pack (P) |
 | Kukatan: A / B / C / O / F / R / I / J / L / P | 200 / 250 / 325 / 425 / 475 / 525 / 550 / 575 / 600 / 625 | 225 / 250 / 325 / 375 / 425 / 450 / 475 / 500 / 525 / 550 | — |
 | Kukatan: Exploding Zombies M / Lukaz N | 675 / 700 | 600 / 650 | 3 stardusts (Rare, Uncommon, Common) / Ruins of Kukatan pack |
-| Kukatan Q (Tomb of Omens), other AZ2 map battles | PLACEHOLDER (600 / 525; map 100 / 100) | | |
+| Kukatan Q (Tomb of Omens); Mithral River (Constantina, Node046), Sporeburg (Node056) | PLACEHOLDER (600 / 525; map 100 / 100) | | |
 
 | Quest (giver) | Gold | XP | Items |
 |---|---|---|---|
 | The Alachian Sea (Takumi) | 700 | 1100 | a card (not identified, not given) |
+| Midnight Special (Marshal Josephina, Ardent) | 650 | 1000 | For the Ardent! (Player: TalekithOP, MHS Ardent playlist) |
+| Victoria's Secret (Ada, Underworld) | 650 | 1000 | Underworld Reinforcements (PLACEHOLDER: Midnight Special's Underworld counterpart) |
 | Petulant Picaroons (Bonewalker) | 500 | 800 | Hired Horn Cutthroat |
 | Brutecrown Bluff | 1100 | 1500 | Brutecrown Bluff pack |
 | The Kraken (Renner / Blue Sparrow) | 1300 | 1800 | Kraken's Cove pack |

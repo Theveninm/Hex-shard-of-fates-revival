@@ -181,6 +181,10 @@ Hogarth's challenge window (the client's is the consoles', without buttons on PC
 | Progression.cs usurper/NodeE | Finanif reward | Shepherd's Rest never fought (MHS Ardent, KVC skip it) |
 | Progression.cs kukatan/NodeQ | Tomb of Omens reward | never visited on video (checked 2026-10-31: KVC parts 4, 9, 15 and MHS's 2019 Kukatan run go from the Mausoleum to the Black Hall and the Forgotten Crypt) |
 | Dungeons.cs kukatan/NodeN | after a battle lost once Lukaz was laid low (his Behemoth gone), the retry is against Lukaz, Laid Low (the game's "N-1 - Echo Ridge (Lukaz, Laid Low)" encounter) | the transformation happens inside the first battle (Lukaz's power, Src.Game; StigroOP 2026-11-26: beating Lukaz, Laid Low ended the dungeon); no source shows a retry after that point |
+| Progression.cs AZ2/Node014, AZ2/Node023, q_ar_midnight_special | Peterson Woods and Scamman Rock 500 gold / 600 XP; Midnight Special 650 gold / 1000 XP + For the Ardent! | Src.Player: TalekithOP read them on the MyHotStream Ardent playlist (2026-11-26); no video the mod has shows them |
+| Progression.cs q_uw_victorias_secret | 650 gold / 1000 XP + Underworld Reinforcements | Midnight Special's Underworld counterpart; never seen |
+| Progression.cs AZ2/Node035, AZ2/Node048 | Pruitt Grove's Ardent side = the Underworld reward; Eurig's three equipment fixed | one run each (MHS UW 2017-09-01, MHS Ardent 2018-03-02) |
+| Progression.cs AZ2/Node046, AZ2/Node056 | Mithral River (Constantina), Sporeburg: the 100 gold / 100 XP default | never seen on video |
 | Dungeons.cs (Sister Midnight) | Cunning / Instinct totals | never seen (Vandersveldt parts 27, 28, 35: the 2016 client shows no form on the board) |
 | Fortunes.cs | which fortune is drawn | random in the runs: 7 readings, the same gaal before the same battle gave Ruby and Diamond, one champion drew Ruby then Diamond |
 | Hometown.cs | quest giver shown once the sparring match is won | the client's quest hint follows the partner's success line and the video shows that order (Amaz part 2), but no run tried the giver first. Other hometown videos checked 2026-10-31: none (KVC part 16's "Vennen intro" hit is a PvP deck screen) |
@@ -272,7 +276,7 @@ were server-side or came from other players; only new sources (forums, wiki, dat
 | Progression.cs:23 | a PLACEHOLDER chosen for the mod, to be replaced when better information turns up. |
 | Progression.cs:152 | Underworld and Ardent runs, Vandersveldt), values of the Dec 2016+ client; PLACEHOLDER where noted. |
 | Progression.cs:181 | Finanif: not read |
-| Progression.cs:205 | ---- AZ2 map battles (Src.Video, MyHotStream Underworld run; the same for both factions: PLACEHOLDER for the |
+| Progression.cs:205 | ---- AZ2 map battles (Src.Video, MyHotStream Underworld and Ardent runs; the same for both factions: PLACEHOLDER |
 | Progression.cs:285 | { "kukatan/NodeQ", new Reward { Gold = 600, Xp = 525, Source = Src.Placeholder, Note = "Tomb of Omens never fought on video" } }, |
 | Progression.cs:322 | Seen on video: Necrotic, Elf, Human (KVC); the other five follow the same rule (PLACEHOLDER: inferred). |
 | Progression.cs:560 | Gold of a quest whose reward is unknown. PLACEHOLDER.</summary> |
