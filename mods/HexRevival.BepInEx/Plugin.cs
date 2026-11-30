@@ -151,6 +151,7 @@ namespace HexRevival
             apply("AITactical.BuildBoard", () => harmony.Patch(AccessTools.Method(typeof(Game.Shared.AI.AITactical), "BuildBoard"), postfix: new HarmonyMethod(typeof(Hooks), "AITactical_BuildBoard")));
             // Champion select: the champion's zone as its location (Campaign.FixChampionLocations).
             apply("UIPvEChampionSelectContext.GetSummary_Callback", () => harmony.Patch(AccessTools.Method(typeof(UIPvEChampionSelectContext), "GetSummary_Callback"), postfix: new HarmonyMethod(typeof(Hooks), "ChampSelect_Summary")));
+            apply("ChainSource", () => harmony.Patch(AccessTools.Method(typeof(UIBattle), "OnAbilityPushedOnChain"), prefix: new HarmonyMethod(typeof(Hooks), "ChainSource_Pre"), postfix: new HarmonyMethod(typeof(Hooks), "ChainSource_Post")));
             apply("DevRandom.Randomize", () => harmony.Patch(AccessTools.Method(typeof(Game.Shared.Mechanics.Abilities.RandomizeVariableEffectTemplate), "Apply", new[] { typeof(Game.Shared.Mechanics.Abilities.AbilityEffectInstance) }), prefix: new HarmonyMethod(typeof(Hooks), "DevRandom_Before"), postfix: new HarmonyMethod(typeof(Hooks), "DevRandom_After")));
             apply("MercSheet.SetMercenary", () => harmony.Patch(AccessTools.Method(typeof(UICampaignCharacterSheet), "SetMercenary"), postfix: new HarmonyMethod(typeof(Hooks), "MercSheet_SetMercenary")));
             apply("MercSheet.SetChampion", () => harmony.Patch(AccessTools.Method(typeof(UICampaignCharacterSheet), "SetChampion"), postfix: new HarmonyMethod(typeof(Hooks), "MercSheet_SetChampion")));
@@ -748,6 +749,8 @@ namespace HexRevival
         public static void DevRandom_After(Game.Shared.Mechanics.Abilities.RandomizeVariableEffectTemplate __instance) { HexRevival.DevRandom.AfterRandomize(__instance); }
         public static void MercSheet_SetMercenary(UICampaignCharacterSheet __instance, Reckoning.Game.MercenaryTemplate __0) { HexRevival.MercSheetUi.OnSetMercenary(__instance, __0); }
         public static void MercSheet_SetChampion(UICampaignCharacterSheet __instance) { HexRevival.MercSheetUi.OnSetChampion(__instance); }
+        public static void ChainSource_Pre(UIBattle __instance, Game.Shared.AbilityPushedOnChainSessionEventArgs __0, out Game.Shared.CardRepresentation __state) { __state = HexRevival.ChainSource.Before(__instance, __0); }
+        public static void ChainSource_Post(Game.Shared.CardRepresentation __state) { HexRevival.ChainSource.After(__state); }
         public static void DevRandom_Cards(ref System.Collections.Generic.List<Reckoning.Game.CardTemplate> __result) { HexRevival.DevRandom.RandomCards(ref __result); }
         public static void AITactical_PlayCardPre() { HexRevival.AiTunneling.PlayCardEnter(); }
         public static Exception AITactical_PlayCardExit(Exception __exception) { HexRevival.AiTunneling.PlayCardExit(); return __exception; }
