@@ -357,6 +357,12 @@ namespace HexRevival
 
         /// <summary>Gold per upgrade (the 2016 Steam thread; the same for every level and mercenary: PLACEHOLDER).</summary>
         public const int UpgradeGold = 25000;
+
+        /// <summary>
+        /// What an upgrade costs this account: UpgradeGold, divided by the gold price divisor when the account's option
+        /// says so (Saves.Info.MercGoldDivisor, off by default; Talekith 2026-11-30).
+        /// </summary>
+        public static int UpgradeCost { get { return Saves.Current != null && Saves.Current.MercGoldDivisor ? Store.Gold(UpgradeGold) : UpgradeGold; } }
         /// <summary>Challenges per upgrade (the 2016 Steam thread; Src.Game: the client's default).</summary>
         public const int ChallengesPerLevel = 2;
 
@@ -444,7 +450,7 @@ namespace HexRevival
         private static MercLeveling Info(InventoryMercenaryData data)
         {
             Lvl l = LvlOf(data.m_Id);
-            return new MercLeveling { MercId = data.m_Id, Level = l.Level, Challenge = l.Challenges, ChallengeReq = ChallengesPerLevel, GoldCost = UpgradeGold, Owned = true };
+            return new MercLeveling { MercId = data.m_Id, Level = l.Level, Challenge = l.Challenges, ChallengeReq = ChallengesPerLevel, GoldCost = UpgradeCost, Owned = true };
         }
 
         /// <summary>The client's leveling data of every owned mercenary (login, after the templates are parsed).</summary>
@@ -485,7 +491,7 @@ namespace HexRevival
             Saves.Info s = Saves.Current;
             Lvl l = data != null ? LvlOf(mercItem) : null;
             string error = data == null || s == null ? "unknown mercenary" : l.Level >= MaxLevel(data) ? "maximum level"
-                : l.Challenges < ChallengesPerLevel ? "challenges missing" : s.Gold < UpgradeGold ? "not enough gold" : null;
+                : l.Challenges < ChallengesPerLevel ? "challenges missing" : s.Gold < UpgradeCost ? "not enough gold" : null;
             if (error != null)
             {
                 Debug.LogWarning("[HexRevival] [Mercenaries] upgrade refused: " + error);
@@ -495,7 +501,7 @@ namespace HexRevival
             }
             else
             {
-                s.Gold -= UpgradeGold;
+                s.Gold -= UpgradeCost;
                 Saves.SaveCurrent();
                 l.Level++;
                 l.Challenges = 0;
@@ -505,6 +511,74 @@ namespace HexRevival
                 rsp.Message = new Game.Shared.Profile.Network.Response { Envelope = EncData.Encode(r) };
             }
             if (notify != null) Campaign.Enqueue(() => notify(rsp));
+        }
+
+        /// <summary>The upgrade price shown by the mercenary sheets again (the option or the divisor changed).</summary>
+        public static void RefreshCosts()
+        {
+            try { if (GameClient.Instance != null && GameClient.Instance.PlayerProfile != null) PushLevels(GameClient.Instance.PlayerProfile); }
+            catch (Exception e) { Debug.LogWarning("[HexRevival] [Mercenaries] costs: " + e.Message); }
+        }
+
+        // ------------------------------------------------------------------
+        // Dismissing
+        // ------------------------------------------------------------------
+        //
+        // Talekith (2026-11-30): mercenaries a player will never use pile up in the party screen's list, with no way to
+        // get rid of them. Not in the original game. A mercenary is dismissed from its sheet (MercSheetUi): it leaves the
+        // inventory and every party, for DismissGoldPerRarity gold times its rarity (Common 1 to Legendary 4; the
+        // player's proposal). Its level, its deck template and its deck's cards stay: found again, it comes back as it was.
+
+        /// <summary>Gold per rarity step for a dismissed mercenary (Talekith's proposal, 2026-11-30: PLACEHOLDER).</summary>
+        public const int DismissGoldPerRarity = 1000;
+
+        /// <summary>The gold a mercenary item is dismissed for (1000 × 1-4 by rarity).</summary>
+        public static int DismissGold(InventoryMercenaryData m)
+        {
+            int tier = m != null ? Crafting.Tier(m.m_Rarity) : -1;
+            return DismissGoldPerRarity * (tier < 0 ? 1 : tier + 1);
+        }
+
+        /// <summary>The owned mercenary item of a mercenary template (any of its levels), null if none.</summary>
+        public static InventoryMercenaryData OwnedOf(MercenaryTemplate t)
+        {
+            if (t == null) return null;
+            foreach (InventoryMercenaryData m in Obtainable())
+            {
+                if (Inventory.Count(m.m_Id) == 0) continue;
+                for (MercenaryTemplate at = m.MercenaryTemplate; at != null; at = MercenaryTemplate.GetUpgradeTemplate(at))
+                {
+                    if (at.Id == t.Id) return m;
+                    if (MercenaryTemplate.GetUpgradeTemplate(at) == at) break;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>Whether mercenaries can be dismissed on this account (offline, not "unlock everything").</summary>
+        public static bool CanDismiss { get { return Saves.Current != null && !Saves.IsOnline && !Saves.Current.UnlockAll; } }
+
+        /// <summary>Dismisses an owned mercenary: out of the inventory and the parties, its gold given. Returns the gold, 0 if refused.</summary>
+        public static int Dismiss(InventoryMercenaryData m)
+        {
+            if (m == null || !CanDismiss || Inventory.Count(m.m_Id) == 0) return 0;
+            PlayerProfile profile = GameClient.Instance.PlayerProfile;
+            int gold = DismissGold(m);
+            Inventory.Remove(m.m_Id, Inventory.Count(m.m_Id));
+            foreach (PlayerInventoryItem i in profile.InventoryItems.ToArray())
+                if (i.TemplateId == m.m_Id) profile.RemoveInventoryItem(i.ItemUid);
+            foreach (KeyValuePair<ulong, CampSysGeneral.Party.ChampionParty> kv in All)
+            {
+                if (kv.Value.Members.RemoveAll(x => x.Mercenary == m.m_Id) == 0) continue;
+                try { profile.SavedChampionParty(kv.Key, kv.Value); }
+                catch (Exception e) { Debug.LogWarning("[HexRevival] [Mercenaries] party " + kv.Key + ": " + e.Message); }
+            }
+            Save();
+            Saves.Current.Gold += gold;
+            Saves.SaveCurrent();
+            profile.UpdateBalance((int)Saves.Current.Gold, (int)Saves.Current.Platinum);
+            Debug.Log("[HexRevival] [Mercenaries] " + m.m_Name + " dismissed for " + gold + " gold");
+            return gold;
         }
 
         /// <summary>True for a mercenary's template (a deck whose champion is a mercenary is played by it).</summary>

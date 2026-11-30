@@ -1112,6 +1112,7 @@ namespace HexRevival
                         return bp.Length > 0 ? bp.ToString() : "no binding under " + q;
                     }
                 case "viewinfo": return CardViewResync.Info(string.Join(" ", parts, 1, parts.Length - 1));   // dev: "viewinfo <card name>" (CardViewResync)
+                case "mercsheet": return MercSheetUi.Command(parts);   // dev: "mercsheet <name>" opens an owned mercenary's sheet; "mercsheet dump"
                 case "forcerandom": return DevRandom.Command(parts);   // dev: "forcerandom value <n> | card <name> | off" (see DevRandom)
                 case "talents":   // dev: "talents open" (the current champion's talent window), "talents list", "talents press <name>" (as a click)
                     {

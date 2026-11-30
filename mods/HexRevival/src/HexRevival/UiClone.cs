@@ -43,6 +43,19 @@ namespace HexRevival
             if (t != null) t.Reposition();
         }
     
+        /// <summary>Moves a UI element right by dx pixels: through its anchors when it is an anchored widget (they would put it back), otherwise its position.</summary>
+        public static void ShiftX(GameObject g, float dx)
+        {
+            if (g == null) return;
+            UIRect r = g.GetComponent<UIRect>();
+            if (r != null && r.isAnchored)
+            {
+                foreach (UIRect.AnchorPoint a in new[] { r.leftAnchor, r.rightAnchor }) if (a.target != null) a.absolute += Mathf.RoundToInt(dx);
+                r.ResetAndUpdateAnchors();
+            }
+            else g.transform.localPosition += new Vector3(dx, 0f, 0f);
+        }
+
         /// <summary>Moves a UI element up by dy pixels: through its anchors when it is an anchored widget (they would put it back), otherwise its position.</summary>
         public static void ShiftUp(GameObject g, int dy)
         {

@@ -152,6 +152,9 @@ namespace HexRevival
             // Champion select: the champion's zone as its location (Campaign.FixChampionLocations).
             apply("UIPvEChampionSelectContext.GetSummary_Callback", () => harmony.Patch(AccessTools.Method(typeof(UIPvEChampionSelectContext), "GetSummary_Callback"), postfix: new HarmonyMethod(typeof(Hooks), "ChampSelect_Summary")));
             apply("DevRandom.Randomize", () => harmony.Patch(AccessTools.Method(typeof(Game.Shared.Mechanics.Abilities.RandomizeVariableEffectTemplate), "Apply", new[] { typeof(Game.Shared.Mechanics.Abilities.AbilityEffectInstance) }), prefix: new HarmonyMethod(typeof(Hooks), "DevRandom_Before"), postfix: new HarmonyMethod(typeof(Hooks), "DevRandom_After")));
+            apply("MercSheet.SetMercenary", () => harmony.Patch(AccessTools.Method(typeof(UICampaignCharacterSheet), "SetMercenary"), postfix: new HarmonyMethod(typeof(Hooks), "MercSheet_SetMercenary")));
+            apply("MercSheet.SetChampion", () => harmony.Patch(AccessTools.Method(typeof(UICampaignCharacterSheet), "SetChampion"), postfix: new HarmonyMethod(typeof(Hooks), "MercSheet_SetChampion")));
+            apply("MercSheet.SetPvPChampion", () => harmony.Patch(AccessTools.Method(typeof(UICampaignCharacterSheet), "SetPvPChampion"), postfix: new HarmonyMethod(typeof(Hooks), "MercSheet_SetChampion")));
             apply("DevRandom.Cards", () => harmony.Patch(AccessTools.Method(typeof(Game.Shared.Session), "GetPotentialRandomCardTemplates"), postfix: new HarmonyMethod(typeof(Hooks), "DevRandom_Cards")));
             apply("UISystemMenuViewModel.Awake", () => harmony.Patch(AccessTools.Method(typeof(UISystemMenuViewModel), "Awake"), postfix: new HarmonyMethod(typeof(Hooks), "SystemMenu_Awake")));
             apply("LocalPlayer.PassPriority", () => harmony.Patch(AccessTools.Method(typeof(Game.Shared.LocalPlayer), "PassPriority"), prefix: new HarmonyMethod(typeof(Hooks), "Trace_LocalPass")));
@@ -743,6 +746,8 @@ namespace HexRevival
         public static void Equipment_Icon(NguiGoInventoryIconBinding __instance, EZData.Property<Reckoning.Game.InventoryItemData> ___m_Property) { try { HexRevival.EquipmentSources.MarkIcon(__instance, ___m_Property != null ? ___m_Property.GetValue() : null); } catch (Exception e) { UnityEngine.Debug.LogWarning("[HexRevival] equipment icon: " + e.Message); } }
         public static void DevRandom_Before(Game.Shared.Mechanics.Abilities.RandomizeVariableEffectTemplate __instance) { HexRevival.DevRandom.BeforeRandomize(__instance); }
         public static void DevRandom_After(Game.Shared.Mechanics.Abilities.RandomizeVariableEffectTemplate __instance) { HexRevival.DevRandom.AfterRandomize(__instance); }
+        public static void MercSheet_SetMercenary(UICampaignCharacterSheet __instance, Reckoning.Game.MercenaryTemplate __0) { HexRevival.MercSheetUi.OnSetMercenary(__instance, __0); }
+        public static void MercSheet_SetChampion(UICampaignCharacterSheet __instance) { HexRevival.MercSheetUi.OnSetChampion(__instance); }
         public static void DevRandom_Cards(ref System.Collections.Generic.List<Reckoning.Game.CardTemplate> __result) { HexRevival.DevRandom.RandomCards(ref __result); }
         public static void AITactical_PlayCardPre() { HexRevival.AiTunneling.PlayCardEnter(); }
         public static Exception AITactical_PlayCardExit(Exception __exception) { HexRevival.AiTunneling.PlayCardExit(); return __exception; }

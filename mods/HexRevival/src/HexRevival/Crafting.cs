@@ -29,6 +29,12 @@ namespace HexRevival
     ///   rarity and colors) and the stardust of its rarity.
     /// Rarity tiers: Common, Uncommon, Rare, Legendary (epic and promo cards count as Legendary).
     ///
+    /// With the account option "unified gems" (Saves.Info.UnifiedGems, off by default; Talekith 2026-11-30) the gems and
+    /// the ore have no rarity: one gem per color, and Magical Ore. A copy breaks down into TierValue gems (1, 10, 100,
+    /// 1000 by rarity) and a card crafts for GemsPerCard times that (2, 20, 200, 2000); an equipment's gem of its card
+    /// costs that card's TierValue. Turning it on or off converts the account's gems at the same rate (ConvertGems), so
+    /// nothing is lost either way. Parts keep their rarity.
+    ///
     /// The gems, ores and parts are inventory items of the mod's own (the game has no such items: its gems are the
     /// socket gems, owned by everyone), added to the game's templates at login and kept in inventory.txt like any
     /// item. They are "materials" of the Stash (InventoryIngredientData, shown with the stardust's type), pictured
@@ -77,6 +83,14 @@ namespace HexRevival
         public static ResourceId GemId(int color, int tier) { return Id(0x100 + color * 16 + tier); }
         public static ResourceId OreId(int tier) { return Id(0x200 + tier); }
         public static ResourceId PartId(int slot, int tier) { return Id(0x300 + slot * 16 + tier); }
+        /// <summary>A unified gem (color 0-4) or, with Colors.Length, the unified Magical Ore: no rarity.</summary>
+        public static ResourceId UnifiedId(int color) { return Id(0x400 + color); }
+
+        /// <summary>Whether the current account crafts with unified gems (see the class summary).</summary>
+        public static bool Unified { get { return Saves.Current != null && Saves.Current.UnifiedGems; } }
+
+        /// <summary>Unified gems a tier is worth: what a copy of that rarity breaks down into (1, 10, 100, 1000; Talekith's proposal: PLACEHOLDER).</summary>
+        public static int TierValue(int tier) { return tier <= 0 ? 1 : tier == 1 ? 10 : tier == 2 ? 100 : 1000; }
 
         private static readonly ERarity[] TierRarity = { ERarity.Common, ERarity.Uncommon, ERarity.Rare, ERarity.Legendary };
 
@@ -87,6 +101,7 @@ namespace HexRevival
             if (!s.StartsWith("4e0c7a00-c4af-4ce1-a000-", StringComparison.OrdinalIgnoreCase)) return ERarity.Unknown;
             int code;
             if (!int.TryParse(s.Substring(s.Length - 4), System.Globalization.NumberStyles.HexNumber, null, out code) || code < 0x100) return ERarity.Unknown;
+            if (code >= 0x400) return code <= 0x400 + Colors.Length ? ERarity.Common : ERarity.Unknown;   // unified: no rarity, shown as Common
             return TierRarity[Math.Min(3, code & 0xF)];
         }
 
@@ -98,7 +113,10 @@ namespace HexRevival
         {
             bool same = DustCost[0] == DustCost[1] && DustCost[1] == DustCost[2] && DustCost[2] == DustCost[3];
             string dust = same ? Loc.Get("craft_info_dust_same", DustCost[0]) : Loc.Get("craft_info_dust_list", DustCost[0], DustCost[1], DustCost[2], DustCost[3]);
-            return Loc.Get("craft_info_text", Collection.CopiesPerCard, GemsPerCard, dust, PartsPerEquipment);
+            string text = Loc.Get("craft_info_text", Collection.CopiesPerCard, GemsPerCard, dust, PartsPerEquipment);
+            if (Unified) text += "\n\n" + Loc.Get("craft_info_unified", TierValue(0), TierValue(1), TierValue(2), TierValue(3),
+                GemsPerCard * TierValue(0), GemsPerCard * TierValue(1), GemsPerCard * TierValue(2), GemsPerCard * TierValue(3));
+            return text;
         }
 
         private static CardSetTemplate s_MarkSet;
@@ -151,6 +169,9 @@ namespace HexRevival
                 for (int s = 0; s < Slots.Length; s++)
                     if (Add(tm, PartId(s, tier), Loc.Get("craft_part_" + SlotKeys[s], Loc.Get("craft_" + TierKeys[tier])), Loc.Get("craft_part_desc"), EquipmentTexture(tm, Slots[s], tier))) n++;
             }
+            for (int c = 0; c < Colors.Length; c++)
+                if (Add(tm, UnifiedId(c), Loc.Get("craft_ugem", Loc.Get("craft_" + ColorKeys[c])), Loc.Get("craft_ugem_desc"), CoinTexture(tm, Colors[c] + " Coin"))) n++;
+            if (Add(tm, UnifiedId(Colors.Length), Loc.Get("craft_uore"), Loc.Get("craft_uore_desc"), CoinTexture(tm, "Molten Coin"))) n++;
             Debug.Log("[HexRevival] [Crafting] " + n + " material templates");
         }
 
@@ -194,7 +215,10 @@ namespace HexRevival
             string s = item.ToString();
             if (!s.StartsWith("4e0c7a00-c4af-4ce1-a000-", StringComparison.OrdinalIgnoreCase)) return null;
             int code;
-            if (!int.TryParse(s.Substring(s.Length - 4), System.Globalization.NumberStyles.HexNumber, null, out code) || code < 0x100 || code >= 0x300) return null;
+            if (!int.TryParse(s.Substring(s.Length - 4), System.Globalization.NumberStyles.HexNumber, null, out code) || code < 0x100) return null;
+            if (code >= 0x400 && code < 0x400 + Colors.Length) code = 0x100 + (code - 0x400) * 16;   // a unified gem: its color's shard
+            else if (code == 0x400 + Colors.Length) code = 0x200;   // the unified ore
+            else if (code >= 0x300) return null;
             if (code >= 0x200)
             {
                 if (s_OreCard == null)
@@ -356,7 +380,8 @@ namespace HexRevival
         public static string Yield(CardTemplate t)
         {
             List<string> l = new List<string>();
-            foreach (ResourceId id in GemsOf(t)) l.Add(Name(id));
+            int each = Unified ? TierValue(Tier(t.m_CardRarity)) : 1;
+            foreach (ResourceId id in GemsOf(t)) l.Add(each + " × " + Name(id));
             return string.Join(" / ", l.ToArray());
         }
 
@@ -378,8 +403,13 @@ namespace HexRevival
             List<int> colors = ColorsOf(t);
             n = Collection.Take(card, n, save);
             Dictionary<ResourceId, int> mine = new Dictionary<ResourceId, int>();
+            bool unified = Unified;
             for (int i = 0; i < n; i++)
-                Merge(mine, colors.Count == 0 ? OreId(tier) : GemId(colors[s_Rng.Next(colors.Count)], tier), 1);
+            {
+                int color = colors.Count == 0 ? -1 : colors[s_Rng.Next(colors.Count)];
+                if (unified) Merge(mine, UnifiedId(color < 0 ? Colors.Length : color), TierValue(tier));
+                else Merge(mine, color < 0 ? OreId(tier) : GemId(color, tier), 1);
+            }
             foreach (KeyValuePair<ResourceId, int> kv in mine) Merge(got, kv.Key, kv.Value);
             Debug.Log("[HexRevival] [Crafting] broke down " + n + " x " + t.m_Name + ": " + Describe(mine));
             return n;
@@ -624,8 +654,9 @@ namespace HexRevival
             int tier = Tier(t.m_CardRarity);
             List<int> colors = ColorsOf(t);
             List<ResourceId> res = new List<ResourceId>();
-            if (colors.Count == 0) res.Add(OreId(tier));
-            foreach (int c in colors) res.Add(GemId(c, tier));
+            bool unified = Unified;
+            if (colors.Count == 0) res.Add(unified ? UnifiedId(Colors.Length) : OreId(tier));
+            foreach (int c in colors) res.Add(unified ? UnifiedId(c) : GemId(c, tier));
             return res;
         }
 
@@ -634,7 +665,7 @@ namespace HexRevival
         {
             if (!IsCraftable(t)) return null;
             int tier = Tier(t.m_CardRarity);
-            Cost c = new Cost { Choices = GemsOf(t), Need = GemsPerCard };
+            Cost c = new Cost { Choices = GemsOf(t), Need = GemsPerCard * (Unified ? TierValue(tier) : 1) };
             ResourceId dust = ExtendedArt.StardustFor(t);
             if (dust.IsValid && DustCost[tier] > 0) c.Fixed[dust] = DustCost[tier];
             return c;
@@ -653,7 +684,7 @@ namespace HexRevival
             CardTemplate t = Singleton<TemplateManager>.Instance.GetCardTemplate(card);
             Cost c = CardCost(t);
             if (c == null || Missing(card) <= 0 || !c.Affordable()) return false;
-            c.Pay();
+            Quietly(c.Pay);   // up to 2000 unified gems: one inventory update
             Collection.Grant(card, 1);
             Debug.Log("[HexRevival] [Crafting] crafted " + t.m_Name);
             return true;
@@ -683,7 +714,7 @@ namespace HexRevival
             CardTemplate card = CardOf(e);
             int tier = Tier(e.m_Rarity);
             Cost c = new Cost();
-            if (card != null && Tier(card.m_CardRarity) >= 0) { c.Choices = GemsOf(card); c.Need = 1; }
+            if (card != null && Tier(card.m_CardRarity) >= 0) { c.Choices = GemsOf(card); c.Need = Unified ? TierValue(Tier(card.m_CardRarity)) : 1; }
             c.Fixed[PartId(SlotIndex(e), tier)] = PartsPerEquipment;
             if (DustCost[tier] > 0) c.Fixed[StardustOfTier(tier)] = DustCost[tier];
             return c;
@@ -696,11 +727,62 @@ namespace HexRevival
             InventoryEquipmentData e = Singleton<TemplateManager>.Instance.GetInventoryItem(item) as InventoryEquipmentData;
             Cost c = EquipmentCost(e);
             if (c == null || Inventory.Count(item) > 0 || !c.Affordable()) return false;
-            c.Pay();
+            Quietly(c.Pay);
             inventory_bits b = Inventory.GrantSilently(item);
             if (b != null) GameClient.Instance.PlayerProfile.AddInventoryItem(b);
             Debug.Log("[HexRevival] [Crafting] crafted " + e.m_Name);
             return true;
+        }
+
+        /// <summary>
+        /// The option "unified gems" turned on or off: the account's gems and ores change kind at TierValue for one
+        /// (a Rare Ruby Gem = 100 Ruby Gems; back, the most valuable first: 1234 Ruby Gems = 1 Legendary, 2 Rare, 3
+        /// Uncommon, 4 Common), so nothing is lost. Returns what was converted, for the log.
+        /// </summary>
+        public static string ConvertGems(bool toUnified)
+        {
+            if (Saves.Current == null || GameClient.Instance == null || GameClient.Instance.PlayerProfile == null) return "no account";
+            Dictionary<ResourceId, int> give = new Dictionary<ResourceId, int>();
+            int moved = 0;
+            Quietly(() =>
+            {
+                for (int c = 0; c <= Colors.Length; c++)
+                {
+                    ResourceId unified = UnifiedId(c);
+                    if (toUnified)
+                    {
+                        int total = 0;
+                        for (int tier = 0; tier < 4; tier++)
+                        {
+                            ResourceId old = c < Colors.Length ? GemId(c, tier) : OreId(tier);
+                            int n = Inventory.Count(old);
+                            if (n <= 0) continue;
+                            n = ExtendedArt.Spend(old, n, false, out _);
+                            total += n * TierValue(tier);
+                            moved += n;
+                        }
+                        if (total > 0) Merge(give, unified, total);
+                    }
+                    else
+                    {
+                        int left = Inventory.Count(unified);
+                        if (left <= 0) continue;
+                        left = ExtendedArt.Spend(unified, left, false, out _);
+                        moved += left;
+                        for (int tier = 3; tier >= 0; tier--)
+                        {
+                            int n = left / TierValue(tier);
+                            if (n <= 0) continue;
+                            left -= n * TierValue(tier);
+                            Merge(give, c < Colors.Length ? GemId(c, tier) : OreId(tier), n);
+                        }
+                    }
+                }
+                Give(give);
+            });
+            string res = moved + " gem(s) converted into " + Describe(give);
+            Debug.Log("[HexRevival] [Crafting] unified gems " + (toUnified ? "on" : "off") + ": " + res);
+            return res;
         }
 
         // ------------------------------------------------------------------
@@ -831,6 +913,7 @@ namespace HexRevival
                         for (int s = 0; s < Slots.Length; s++) all[PartId(s, tier)] = n;
                         all[StardustOfTier(tier)] = n;
                     }
+                    for (int c = 0; c <= Colors.Length; c++) all[UnifiedId(c)] = n;
                     Give(all);
                     return "gave " + n + " of " + all.Count + " items";
                 }
@@ -842,6 +925,15 @@ namespace HexRevival
                         sb.Append(g != null ? g.Name + " [" + g.m_TexturePath + "]" : "-").Append(" | ").Append(p != null ? p.Name + " [" + p.m_TexturePath + "]" : "-").Append('\n');
                     }
                     return sb.ToString();
+                case "unified":   // dev: "craft unified on|off" = the account option, gems converted as by Settings
+                {
+                    if (Saves.Current == null) return "no account";
+                    bool on = arg == "on";
+                    if (Saves.Current.UnifiedGems == on) return "already " + arg;
+                    Saves.Current.UnifiedGems = on;
+                    Saves.SaveCurrent();
+                    return ConvertGems(on);
+                }
                 case "mark":
                     foreach (CardSetTemplate set in Singleton<TemplateManager>.Instance.CardSets.Values)
                         if (set != null && set.m_Name != null && set.m_Name.IndexOf(arg, StringComparison.OrdinalIgnoreCase) >= 0) sb.Append(set.m_Name).Append(" no=").Append(set.m_SetNo).Append('\n');

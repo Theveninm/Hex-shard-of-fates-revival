@@ -56,11 +56,18 @@ namespace HexRevival
             EnsureChoiceRow(grid, "HexRevival_GoldPerCosmic", "opt_goldpercosmic", offline && !Saves.Current.UnlockAll && Saves.Current.GoldPrices, Factors,
                 () => Saves.Current != null ? Saves.Current.GoldPerCosmicCoin : Store.DefaultGoldPerPrize, v => { if (Saves.Current != null) { Saves.Current.GoldPerCosmicCoin = v; Saves.SaveCurrent(); } }, offline && !Saves.Current.UnlockAll);
             EnsureChoiceRow(grid, "HexRevival_GoldDivisor", "opt_golddivisor", offline && !Saves.Current.UnlockAll, Factors,
-                () => Saves.Current != null ? Saves.Current.GoldDivisor : 1, v => { if (Saves.Current != null) { Saves.Current.GoldDivisor = v; Saves.SaveCurrent(); } });
+                () => Saves.Current != null ? Saves.Current.GoldDivisor : 1, v => { if (Saves.Current != null) { Saves.Current.GoldDivisor = v; Saves.SaveCurrent(); Mercenaries.RefreshCosts(); } });
             EnsureTextRow(grid, "HexRevival_PriceExample", offline && !Saves.Current.UnlockAll,
                 Store.PriceExample(Saves.Current.GoldPrices, Saves.Current.GoldPerPlatinum, Saves.Current.GoldDivisor));
+            // Beyond the original, off by default (Talekith / the user, 2026-11-30): the divisor also on mercenary upgrades.
+            EnsureRow(row, grid, "HexRevival_MercGoldDivisor", "opt_mercgolddivisor", offline && !Saves.Current.UnlockAll,
+                () => Saves.Current != null && Saves.Current.MercGoldDivisor, v => { if (Saves.Current != null) { Saves.Current.MercGoldDivisor = v; Saves.SaveCurrent(); Mercenaries.RefreshCosts(); } });
             EnsureRow(row, grid, "HexRevival_Crafting", "opt_crafting", offline && !Saves.Current.UnlockAll,
                 () => Saves.Current != null && Saves.Current.Crafting, v => { if (Saves.Current != null) { Saves.Current.Crafting = v; Saves.SaveCurrent(); } });
+            // Beyond the original, off by default (Talekith / the user, 2026-11-30): one gem per color, no rarity (Crafting.Unified);
+            // the account's gems are converted at once, both ways.
+            EnsureRow(row, grid, "HexRevival_UnifiedGems", "opt_unifiedgems", offline && !Saves.Current.UnlockAll && Saves.Current.Crafting,
+                () => Saves.Current != null && Saves.Current.UnifiedGems, v => { if (Saves.Current != null && Saves.Current.UnifiedGems != v) { Saves.Current.UnifiedGems = v; Saves.SaveCurrent(); Crafting.ConvertGems(v); } });
             EnsureRow(row, grid, "HexRevival_ExtraStore", "opt_extrastore", offline && !Saves.Current.UnlockAll,
                 () => Saves.Current != null && Saves.Current.ExtraStore, v => { if (Saves.Current != null) { Saves.Current.ExtraStore = v; Saves.SaveCurrent(); } });
             EnsureRow(row, grid, "HexRevival_CheapPacks", "opt_cheappacks", offline && !Saves.Current.UnlockAll,
