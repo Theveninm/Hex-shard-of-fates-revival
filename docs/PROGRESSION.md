@@ -537,10 +537,13 @@ the 100 gold / 100 XP default (TalekithOP, 2026-11-26).
 
 | Quest (giver) | Gold | XP | Items |
 |---|---|---|---|
-| The Alachian Sea (Belarius; MHS Ardent 2017-09-04 7:57) | 700 | 1100 | Giant Jellyfish |
+| The Alachian Sea (Belarius / Takumi; MHS Ardent 2017-09-04 7:57, MHS UW 2017-05-14 8:15) | 700 | 1100 | Giant Jellyfish |
 | Midnight Special (Marshal Josephina, Ardent; MHS Ardent 2017-09-04 8:27) | 650 | 1000 | For the Ardent! |
 | Victoria's Secret (Ada, Underworld) | 650 | 1000 | Underworld Reinforcements (PLACEHOLDER: Midnight Special's Underworld counterpart) |
 | Petulant Picaroons (Bonewalker) | 500 | 800 | Hired Horn Cutthroat |
+| Find the River of Whispers (to AZ2; MHS UW 2017-03-02 1:09, MHS Ardent 2017-06-19 0:44) | — | — | none: no reward window in either run |
+| The New Land (disembark at the Zodiac Docks; MHS UW 2017-08-31 1:21, MHS Ardent 2017-12-11 1:20) | 850 | 1200 | Captain's Parrot, 2 Alachian Sea Packs |
+| The Mithral River (Kentigern Slate, Naagaan) | 750 | 1100 | PLACEHOLDER (the Redhand Raiders' gold and XP): no video shows the turn-in |
 | Brutecrown Bluff | 1100 | 1500 | Brutecrown Bluff pack |
 | The Kraken (Renner / Blue Sparrow) | 1300 | 1800 | Kraken's Cove pack |
 | Great Machine Graveyard (Tezozo / Reese, KVC) | 1800 | 2400 | Great Machine Graveyard pack |

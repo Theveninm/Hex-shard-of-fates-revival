@@ -592,6 +592,19 @@ namespace HexRevival
             { "q_petulent_picaroons", new Reward { Gold = 500, Xp = 800, Cards = new[] { "Hired Horn Cutthroat" }, Source = Src.Video } },
             { "q_brutecrown_bluff", new Reward { Gold = 1100, Xp = 1500, Packs = 1, PackName = "Brutecrown Bluff", Source = Src.Video } },
             { "q_kraken", new Reward { Gold = 1300, Xp = 1800, Packs = 1, PackName = "Kraken's Cove", Source = Src.Video } },
+            // Find the River of Whispers and board the boat (to AZ2): no reward window in either run, the boat's
+            // conversation leads straight to the Lurking Crocodile (MHS UW 2017-03-02 [fa4fv5aPHeU] 1:09, MHS Ardent
+            // 2017-06-19 [0ZQZBRur6k8] 0:44). Until 1.2.45 it gave the unknown-quest default (300 gold).
+            { "q_go_to_az2", new Reward { Source = Src.Video } },
+            // The New Land (after the Kraken: sail to the new land, disembark at the Zodiac Docks): MHS UW 2017-08-31
+            // [d0XL7xe1IKg] 1:21 (850 gold + 17 bonus, 1200 XP + 120 bonus, 2 Alachian Sea Packs, Captain's Parrot);
+            // MHS Ardent 2017-12-11 [UYLV7ZLg2XM] 1:20 (Captain's Parrot, 1200 XP, gold 89,375 -> 90,225). Until 1.2.45
+            // the unknown-quest default.
+            { "q_the_new_land", new Reward { Gold = 850, Xp = 1200, Packs = 2, PackName = Loot.AZ2Pack, Cards = new[] { "Captain's Parrot" }, Source = Src.Video } },
+            // The Mithral River (Kentigern Slate, Naagaan): no video shows the turn-in (MHS Ardent's last campaign video
+            // ends at the map after Eurig; the Underworld run stops before Constantina). PLACEHOLDER: the Redhand Raiders'
+            // gold and XP (the other late single-fight quest of Wakuna / Naagaan), no card.
+            { "q_the_mithral_river", new Reward { Gold = 750, Xp = 1100, Source = Src.Placeholder } },
             { "q_devonshire_keep", new Reward { Gold = 600, Xp = 1500, Packs = 1, PackName = "Devonshire Keep", Cards = new[] { "Chronicles of Entrath: Chapter 1 Sleeve" }, Source = Src.Video, Note = "600 gold on the Elf run (2017-06); none on the two Necrotic runs (MHS UW 2017-02, Water Elemental part 26 1:47, 2017-03)" } },
         };
 
@@ -617,7 +630,8 @@ namespace HexRevival
         {
             Reward r;
             if (!QuestRewards.TryGetValue(script, out r)) r = new Reward { Gold = QuestGold, Source = Src.Placeholder };
-            Grant(champId, r, null, "quest " + script);
+            // A quest without a reward window (q_go_to_az2): nothing to show.
+            if (r.Gold > 0 || r.Xp > 0 || r.HasItems) Grant(champId, r, null, "quest " + script);
             // The three sea quests done: a sleeve, in its own window (Src.Video, KVC: after the last turn-in).
             if (script.StartsWith("q_boat_") && Quests.IsFinished(champId, "q_boat_pirates") && Quests.IsFinished(champId, "q_boat_elementals")
                 && Quests.IsFinished(champId, "q_boat_lobsters") && !Saves.Current.Claims.Contains(champId + ":seasleeve"))

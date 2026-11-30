@@ -183,6 +183,7 @@ Hogarth's challenge window (the client's is the consoles', without buttons on PC
 | Dungeons.cs kukatan/NodeN | after a battle lost once Lukaz was laid low (his Behemoth gone), the retry is against Lukaz, Laid Low (the game's "N-1 - Echo Ridge (Lukaz, Laid Low)" encounter) | the transformation happens inside the first battle (Lukaz's power, Src.Game; StigroOP 2026-11-26: beating Lukaz, Laid Low ended the dungeon); no source shows a retry after that point |
 | Progression.cs AZ2/Node014, AZ2/Node023 | Peterson Woods and Scamman Rock 500 gold / 600 XP | Src.Player: TalekithOP (2026-11-26); neither fight is in MyHotStream's videos |
 | Progression.cs q_uw_victorias_secret | 650 gold / 1000 XP + Underworld Reinforcements | Midnight Special's Underworld counterpart; never seen |
+| Progression.cs q_the_mithral_river | 750 gold / 1100 XP (300 gold default before) | the Redhand Raiders' values; the turn-in to Kentigern Slate is in no video (MHS Ardent's campaign videos end after Eurig, the Underworld run before Constantina) |
 | Progression.cs AZ2/Node035, AZ2/Node048 | Pruitt Grove's Ardent side = the Underworld reward; Eurig's three equipment fixed | one run each (MHS UW 2017-09-01, MHS Ardent 2018-03-02) |
 | Progression.cs AZ2/Node046, AZ2/Node056 | Mithral River (Constantina), Sporeburg: the 100 gold / 100 XP default | never seen on video |
 | Dungeons.cs (Sister Midnight) | Cunning / Instinct totals | never seen (Vandersveldt parts 27, 28, 35: the 2016 client shows no form on the board) |
