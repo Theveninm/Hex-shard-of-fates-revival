@@ -231,8 +231,9 @@ namespace HexRevival
             { "AZ2/Node028", new Reward { Gold = 400, Xp = 450, Packs = 1, PackName = Loot.AZ2Pack, Source = Src.Video } },   // Puke Troll
             { "AZ2/Node030", R(0, 450, "Augustine (mercenary)") },                       // Augustine, and his mercenary with his deck
             { "AZ2/Node032", R(0, 425, "Uncommon Stardust") },                // Bog Walker
-            // Peterson Woods (Princess Victoria) and Scamman Rock (Midnight Shepherd): no video of the mod's shows them;
-            // Src.Player: TalekithOP read 500 gold / 600 XP for both on the MyHotStream Ardent playlist (2026-11-26).
+            // Peterson Woods (Princess Victoria) and Scamman Rock (Midnight Shepherd): the fights are in none of MyHotStream's
+            // videos (no title names them; the Ardent videos from Seagulls to Bog Walker were scanned whole: the run turned in
+            // Midnight Special without the fight on video). Src.Player: TalekithOP's 500 gold / 600 XP for both (2026-11-26).
             { "AZ2/Node014", new Reward { Gold = 500, Xp = 600, Source = Src.Player } },
             { "AZ2/Node023", new Reward { Gold = 500, Xp = 600, Source = Src.Player } },
             { "AZ2/Node024", R(0, 450) },                                     // Deathless Path, Paladin of the Necropolis (MHS Ardent 2017-09-05 [UzhR9mjTSr0] 6:00)
@@ -581,11 +582,12 @@ namespace HexRevival
             { "q_ruins_of_kukatan", new Reward { Gold = 1500, Xp = 2100, Packs = 1, PackName = "Ruins of Kukatan", Cards = new[] { "Chronicles of Entrath: Chapter 2 Sleeve" }, Source = Src.Video } },
             { "q_redhand_raiders", new Reward { Gold = 750, Xp = 1100, Cards = new[] { "Darkspire Acolyte" }, Source = Src.Video } },   // Two Tomahawks (KVC)
             { "q_boat_pirates", new Reward { Gold = 500, Xp = 1000, Cards = new[] { "Hired Horn Captain" }, Source = Src.Video } },
-            { "q_alachian_sea", new Reward { Gold = 700, Xp = 1100, Source = Src.Video, Note = "+ a card not identified" } },
-            // Midnight Special (Marshal Josephina, Ardent). Src.Player: TalekithOP, MyHotStream Ardent playlist (2026-11-26);
-            // until 1.2.45 the unknown-quest default (300 gold). Victoria's Secret (Ada, Underworld) is its Underworld
-            // counterpart: the same reward with the Underworld card, PLACEHOLDER.
-            { "q_ar_midnight_special", new Reward { Gold = 650, Xp = 1000, Cards = new[] { "For the Ardent!" }, Source = Src.Player } },
+            // The Alachian Sea (Belarius) and Midnight Special (Marshal Josephina, Ardent): MHS Ardent 2017-09-04 [xFkXoNnC2kI]
+            // 7:57 and 8:27, the Wakuna turn-ins after the Bog Walker. Until 1.2.45 the Alachian Sea's card was not identified,
+            // and Midnight Special had the unknown-quest default (300 gold; TalekithOP 2026-11-26). Victoria's Secret (Ada,
+            // Underworld) is its Underworld counterpart: the same reward with the Underworld card, PLACEHOLDER.
+            { "q_alachian_sea", new Reward { Gold = 700, Xp = 1100, Cards = new[] { "Giant Jellyfish" }, Source = Src.Video } },
+            { "q_ar_midnight_special", new Reward { Gold = 650, Xp = 1000, Cards = new[] { "For the Ardent!" }, Source = Src.Video } },
             { "q_uw_victorias_secret", new Reward { Gold = 650, Xp = 1000, Cards = new[] { "Underworld Reinforcements" }, Source = Src.Placeholder } },
             { "q_petulent_picaroons", new Reward { Gold = 500, Xp = 800, Cards = new[] { "Hired Horn Cutthroat" }, Source = Src.Video } },
             { "q_brutecrown_bluff", new Reward { Gold = 1100, Xp = 1500, Packs = 1, PackName = "Brutecrown Bluff", Source = Src.Video } },

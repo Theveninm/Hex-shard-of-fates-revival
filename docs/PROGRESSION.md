@@ -507,7 +507,7 @@ the 100 gold / 100 XP default (TalekithOP, 2026-11-26).
 | Bog Walker (Node032) | 0 | 425 | Uncommon Stardust |
 | Sister of the Herd (Node038, KVC) | 0 | 625 | Aryndel Warden + her mercenary |
 | Monk of the Six Strikes (Node043, KVC) | 0 | 650 | Legendary Stardust |
-| Princess Victoria (Peterson Woods, Node014) / Midnight Shepherd (Scamman Rock, Node023) | 500 | 600 | — (Player: TalekithOP, MHS Ardent playlist; not in the videos the mod has) |
+| Princess Victoria (Peterson Woods, Node014) / Midnight Shepherd (Scamman Rock, Node023) | 500 | 600 | — (Player: TalekithOP; neither fight is in MyHotStream's videos) |
 | Paladin of the Necropolis (Deathless Path, Node024; MHS Ardent 2017-09-05) | 0 | 450 | — |
 | Rune Ear Hierophant / Doomspore (Starfire Tributary, Node034; MHS Ardent 2017-12-12, UW 2017-08-31) | 0 | 650 | — |
 | Greenpaw Emancipator (Pruitt Grove, Node035; MHS UW 2017-09-01; Ardent side PLACEHOLDER: the same) | 600 | 650 | Fungus Liberation Front |
@@ -537,8 +537,8 @@ the 100 gold / 100 XP default (TalekithOP, 2026-11-26).
 
 | Quest (giver) | Gold | XP | Items |
 |---|---|---|---|
-| The Alachian Sea (Takumi) | 700 | 1100 | a card (not identified, not given) |
-| Midnight Special (Marshal Josephina, Ardent) | 650 | 1000 | For the Ardent! (Player: TalekithOP, MHS Ardent playlist) |
+| The Alachian Sea (Belarius; MHS Ardent 2017-09-04 7:57) | 700 | 1100 | Giant Jellyfish |
+| Midnight Special (Marshal Josephina, Ardent; MHS Ardent 2017-09-04 8:27) | 650 | 1000 | For the Ardent! |
 | Victoria's Secret (Ada, Underworld) | 650 | 1000 | Underworld Reinforcements (PLACEHOLDER: Midnight Special's Underworld counterpart) |
 | Petulant Picaroons (Bonewalker) | 500 | 800 | Hired Horn Cutthroat |
 | Brutecrown Bluff | 1100 | 1500 | Brutecrown Bluff pack |

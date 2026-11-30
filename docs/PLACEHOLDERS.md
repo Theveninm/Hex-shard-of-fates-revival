@@ -181,7 +181,7 @@ Hogarth's challenge window (the client's is the consoles', without buttons on PC
 | Progression.cs usurper/NodeE | Finanif reward | Shepherd's Rest never fought (MHS Ardent, KVC skip it) |
 | Progression.cs kukatan/NodeQ | Tomb of Omens reward | never visited on video (checked 2026-10-31: KVC parts 4, 9, 15 and MHS's 2019 Kukatan run go from the Mausoleum to the Black Hall and the Forgotten Crypt) |
 | Dungeons.cs kukatan/NodeN | after a battle lost once Lukaz was laid low (his Behemoth gone), the retry is against Lukaz, Laid Low (the game's "N-1 - Echo Ridge (Lukaz, Laid Low)" encounter) | the transformation happens inside the first battle (Lukaz's power, Src.Game; StigroOP 2026-11-26: beating Lukaz, Laid Low ended the dungeon); no source shows a retry after that point |
-| Progression.cs AZ2/Node014, AZ2/Node023, q_ar_midnight_special | Peterson Woods and Scamman Rock 500 gold / 600 XP; Midnight Special 650 gold / 1000 XP + For the Ardent! | Src.Player: TalekithOP read them on the MyHotStream Ardent playlist (2026-11-26); no video the mod has shows them |
+| Progression.cs AZ2/Node014, AZ2/Node023 | Peterson Woods and Scamman Rock 500 gold / 600 XP | Src.Player: TalekithOP (2026-11-26); neither fight is in MyHotStream's videos |
 | Progression.cs q_uw_victorias_secret | 650 gold / 1000 XP + Underworld Reinforcements | Midnight Special's Underworld counterpart; never seen |
 | Progression.cs AZ2/Node035, AZ2/Node048 | Pruitt Grove's Ardent side = the Underworld reward; Eurig's three equipment fixed | one run each (MHS UW 2017-09-01, MHS Ardent 2018-03-02) |
 | Progression.cs AZ2/Node046, AZ2/Node056 | Mithral River (Constantina), Sporeburg: the 100 gold / 100 XP default | never seen on video |
