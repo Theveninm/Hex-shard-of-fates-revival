@@ -81,15 +81,27 @@ namespace HexRevival
             InventoryMercenaryData m = s_Merc;
             if (m == null) return;
             string name = m.m_Name.Trim();
-            int gold = Mercenaries.DismissGold(m);
-            UISystem.DisplayConfirm(Loc.Get("merc_dismiss_confirm", name, gold.ToString("N0")), Loc.Get("merc_dismiss_title"), null, () =>
+            int copies = Mercenaries.Copies(m), each = Mercenaries.DismissGold(m);
+            UIModalPopupViewModel.ClickHandler all = () => Done(m, name, copies), extra = () => Done(m, name, copies - 1);
+            if (copies <= 1)
+                UISystem.DisplayConfirm(Loc.Get("merc_dismiss_confirm", name, each.ToString("N0")), Loc.Get("merc_dismiss_title"), null, all);
+            else
+                // Several copies (TalekithOP, 2026-12-01): the extra ones only, or all of them.
+                UISystem.Display3ButtonPopup(Loc.Get("merc_dismiss_copies", name, copies, each.ToString("N0")), Loc.Get("merc_dismiss_title"),
+                    null, extra, all, Localization.Get("Cancel"), Loc.Get("merc_dismiss_extra", copies - 1), Loc.Get("merc_dismiss_all", copies));
+        }
+
+        private static void Done(InventoryMercenaryData m, string name, int copies)
+        {
+            int got = Mercenaries.Dismiss(m, copies);
+            if (got <= 0) return;
+            if (Mercenaries.Copies(m) == 0)
             {
-                int got = Mercenaries.Dismiss(m);
-                if (got <= 0) return;
                 s_Merc = null;
                 UISystem.SetTaggedUIElementVisible("CharacterSheet", false, true);
-                Notices.Show(Loc.Get("merc_dismissed", name, got.ToString("N0")));
-            });
+            }
+            else Refresh();
+            Notices.Show(Loc.Get("merc_dismissed", name, got.ToString("N0")));
         }
 
         /// <summary>Dev "mercsheet &lt;name&gt;": opens the sheet of an owned mercenary (as the champion list's right-click); "mercsheet dump": its tree; "mercsheet click": the Dismiss button.</summary>

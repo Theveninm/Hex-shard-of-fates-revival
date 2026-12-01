@@ -14,6 +14,13 @@ namespace HexRevival
     /// "Unlock everything" saves own one of each equipment. Progression saves own what is listed
     /// in inventory.txt (one "template count" line per item), earned by playing. Instance ids are
     /// numbered again at each login.
+    ///
+    /// Crafting materials (gems, ores, parts) are stacked: the client gets one item whose quantity is the count, as the
+    /// original server sent stackable items (the Stash adds up PlayerInventoryItem.Quantity). Every other item is one
+    /// client item per unit. Unified gems reach hundreds of thousands (a legendary copy breaks down into 1000): one
+    /// client object each ran the 32-bit game out of memory while converting, and again at each load of that save
+    /// (GooseChase, 2026-12-01). Stacked counts change only through this class (SyncStack), and their client item is
+    /// replaced, never removed unit by unit.
     /// </summary>
     public static class Inventory
     {
@@ -42,7 +49,11 @@ namespace HexRevival
             List<inventory_bits> res = new List<inventory_bits>();
             foreach (KeyValuePair<ResourceId, int> kv in s_Counts)
             {
-                if (!Crafting.Active && Crafting.IsMaterial(kv.Key)) continue;   // crafting off: its materials kept, not shown
+                if (IsStacked(kv.Key))
+                {
+                    if (Crafting.Active) res.Add(NewInstance(kv.Key, kv.Value));   // crafting off: its materials kept, not shown
+                    continue;
+                }
                 for (int i = 0; i < kv.Value; i++) res.Add(NewInstance(kv.Key));
             }
             inventory_bits sacks = Siege.SackItem(owner);   // Siege Sacks and Cosmic Coins, inventory currencies
@@ -62,6 +73,7 @@ namespace HexRevival
             if (Saves.Current == null) return null;
             InventoryItemData data = Singleton<TemplateManager>.Instance.GetInventoryItem(template);
             if (Saves.Current.UnlockAll && (data is InventoryEquipmentData || data is InventoryDeckSleeve || data is InventoryGameboardData || data is InventoryCoinData || (data is InventoryMercenaryData && Count(template) > 0))) return null;
+            if (IsStacked(template)) { GrantMany(template, 1); return null; }   // the client's stack is updated instead
             int n;
             s_Counts.TryGetValue(template, out n);
             s_Counts[template] = n + 1;
@@ -69,16 +81,20 @@ namespace HexRevival
             return NewInstance(template);
         }
 
-        /// <summary>n of an item (crafting materials), saved once; the instances to hand to the client.</summary>
+        /// <summary>
+        /// n of an item, saved once; the instances to hand to the client (none for a stacked item: its client stack is
+        /// updated here).
+        /// </summary>
         public static List<inventory_bits> GrantMany(ResourceId template, int n)
         {
             List<inventory_bits> res = new List<inventory_bits>();
             if (Saves.Current == null || n <= 0) return res;
             int had;
             s_Counts.TryGetValue(template, out had);
-            s_Counts[template] = had + n;
-            for (int i = 0; i < n; i++) res.Add(NewInstance(template));
+            s_Counts[template] = (int)Math.Min(int.MaxValue, (long)had + n);
             SaveFile();
+            if (IsStacked(template)) { SyncStack(template); return res; }
+            for (int i = 0; i < n; i++) res.Add(NewInstance(template));
             return res;
         }
 
@@ -97,6 +113,55 @@ namespace HexRevival
             if (!s_Counts.TryGetValue(template, out have)) return;
             if (have <= n) s_Counts.Remove(template); else s_Counts[template] = have - n;
             SaveFile();
+            if (IsStacked(template)) SyncStack(template);
+        }
+
+        /// <summary>
+        /// Takes and gives stacked items in one save (the unified gems conversion): the file holds either the whole
+        /// exchange or none of it, whatever happens to the game in between. Takes at most what the save owns.
+        /// </summary>
+        public static void Exchange(Dictionary<ResourceId, int> take, Dictionary<ResourceId, int> give)
+        {
+            if (Saves.Current == null) return;
+            HashSet<ResourceId> changed = new HashSet<ResourceId>();
+            foreach (KeyValuePair<ResourceId, int> kv in take)
+            {
+                int have = Count(kv.Key), n = Math.Min(have, kv.Value);
+                if (n <= 0) continue;
+                if (have <= n) s_Counts.Remove(kv.Key); else s_Counts[kv.Key] = have - n;
+                changed.Add(kv.Key);
+            }
+            foreach (KeyValuePair<ResourceId, int> kv in give)
+            {
+                if (kv.Value <= 0) continue;
+                s_Counts[kv.Key] = (int)Math.Min(int.MaxValue, (long)Count(kv.Key) + kv.Value);
+                changed.Add(kv.Key);
+            }
+            SaveFile();
+            foreach (ResourceId id in changed) if (IsStacked(id)) SyncStack(id);
+        }
+
+        /// <summary>Whether the client gets this item as one stack (crafting materials; see the class summary).</summary>
+        public static bool IsStacked(ResourceId template) { return Crafting.IsMaterial(template); }
+
+        /// <summary>The client's stack of a stacked item set to the save's count (replaced, or removed at 0).</summary>
+        public static void SyncStack(ResourceId template)
+        {
+            try
+            {
+                Game.Client.PlayerProfile profile = Game.Client.GameClient.Instance != null ? Game.Client.GameClient.Instance.PlayerProfile : null;
+                if (profile == null) return;
+                int n = Crafting.Active ? Count(template) : 0;
+                bool same = false;
+                foreach (Game.Client.PlayerInventoryItem i in profile.InventoryItems.ToArray())
+                {
+                    if (i.TemplateId != template) continue;
+                    if (!same && i.Quantity == n) { same = true; continue; }   // already right (kept once)
+                    profile.RemoveInventoryItem(i.ItemUid);
+                }
+                if (!same && n > 0) profile.AddInventoryItem(NewInstance(template, n));
+            }
+            catch (Exception e) { Debug.LogWarning("[HexRevival] [Inventory] stack " + template + ": " + e.Message); }
         }
 
         /// <summary>The items the save owns (templates).</summary>
@@ -109,12 +174,12 @@ namespace HexRevival
             return s_Counts.TryGetValue(template, out n) ? n : 0;
         }
 
-        private static inventory_bits NewInstance(ResourceId template)
+        private static inventory_bits NewInstance(ResourceId template, int quantity = 1)
         {
             inventory_bits inv = new inventory_bits();
             inv.Id = s_NextId++;
             inv.TemplateID = template;
-            inv.ItemQuantity = 1;
+            inv.ItemQuantity = quantity;
             inv.ClaimDate = DateTime.MinValue;
             inv.EscrowStatus = "";
             inv.OwnerReckId = s_Owner.GetInstanceId();

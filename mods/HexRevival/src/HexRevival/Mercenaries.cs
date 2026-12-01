@@ -558,26 +558,43 @@ namespace HexRevival
         /// <summary>Whether mercenaries can be dismissed on this account (offline, not "unlock everything").</summary>
         public static bool CanDismiss { get { return Saves.Current != null && !Saves.IsOnline && !Saves.Current.UnlockAll; } }
 
-        /// <summary>Dismisses an owned mercenary: out of the inventory and the parties, its gold given. Returns the gold, 0 if refused.</summary>
-        public static int Dismiss(InventoryMercenaryData m)
+        /// <summary>How many copies of a mercenary item the save owns (an older save or a reward can hold several).</summary>
+        public static int Copies(InventoryMercenaryData m) { return m != null ? Inventory.Count(m.m_Id) : 0; }
+
+        /// <summary>
+        /// Dismisses copies of an owned mercenary, its gold given per copy. The parties lose it only when no copy is left.
+        /// Until 1.2.46 every copy went for one copy's gold (TalekithOP, 2026-12-01). Returns the gold, 0 if refused.
+        /// </summary>
+        public static int Dismiss(InventoryMercenaryData m, int copies)
         {
-            if (m == null || !CanDismiss || Inventory.Count(m.m_Id) == 0) return 0;
+            int have = Copies(m);
+            copies = Math.Min(copies, have);
+            if (m == null || !CanDismiss || copies <= 0) return 0;
             PlayerProfile profile = GameClient.Instance.PlayerProfile;
-            int gold = DismissGold(m);
-            Inventory.Remove(m.m_Id, Inventory.Count(m.m_Id));
+            int gold = DismissGold(m) * copies;
+            Inventory.Remove(m.m_Id, copies);
+            int left = copies;
             foreach (PlayerInventoryItem i in profile.InventoryItems.ToArray())
-                if (i.TemplateId == m.m_Id) profile.RemoveInventoryItem(i.ItemUid);
-            foreach (KeyValuePair<ulong, CampSysGeneral.Party.ChampionParty> kv in All)
             {
-                if (kv.Value.Members.RemoveAll(x => x.Mercenary == m.m_Id) == 0) continue;
-                try { profile.SavedChampionParty(kv.Key, kv.Value); }
-                catch (Exception e) { Debug.LogWarning("[HexRevival] [Mercenaries] party " + kv.Key + ": " + e.Message); }
+                if (left <= 0) break;
+                if (i.TemplateId != m.m_Id) continue;
+                profile.RemoveInventoryItem(i.ItemUid);
+                left--;
             }
-            Save();
+            if (Copies(m) == 0)
+            {
+                foreach (KeyValuePair<ulong, CampSysGeneral.Party.ChampionParty> kv in All)
+                {
+                    if (kv.Value.Members.RemoveAll(x => x.Mercenary == m.m_Id) == 0) continue;
+                    try { profile.SavedChampionParty(kv.Key, kv.Value); }
+                    catch (Exception e) { Debug.LogWarning("[HexRevival] [Mercenaries] party " + kv.Key + ": " + e.Message); }
+                }
+                Save();
+            }
             Saves.Current.Gold += gold;
             Saves.SaveCurrent();
             profile.UpdateBalance((int)Saves.Current.Gold, (int)Saves.Current.Platinum);
-            Debug.Log("[HexRevival] [Mercenaries] " + m.m_Name + " dismissed for " + gold + " gold");
+            Debug.Log("[HexRevival] [Mercenaries] " + copies + " x " + m.m_Name + " dismissed for " + gold + " gold (" + Copies(m) + " left)");
             return gold;
         }
 

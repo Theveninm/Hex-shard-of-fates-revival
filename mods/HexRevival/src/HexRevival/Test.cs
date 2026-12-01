@@ -925,6 +925,9 @@ namespace HexRevival
                     if (player == null || session == null) return "noplayer";
                     foreach (SessionCardId id in session.Cache.GetCardsInCollection(ECardCollections.Hand, player.m_PlayerId)) { player.Discard(id); return "discard " + id; }
                     return "empty hand";
+                case "eqscan": return AltArtEquipment.Scan(parts.Length > 1 ? string.Join(" ", parts, 1, parts.Length - 1) : "");   // dev: printings without their name's equipment versions
+                case "eqversions": return parts.Length > 1 ? AltArtEquipment.Versions(parts[1]) : "usage: eqversions <card guid>";   // dev
+                case "eqdupes": return AltArtEquipment.Dupes(parts.Length > 1 ? string.Join(" ", parts, 1, parts.Length - 1) : "");   // dev
                 case "eqtest":   // dev: "eqtest <card guid> <item name>" = that card's version with the item, as the deck editor shows it (card viewer) and, in a battle, given to the human player's hand with the item equipped
                     {
                         if (parts.Length < 3) return "usage: eqtest <card guid> <item name>";
@@ -933,6 +936,7 @@ namespace HexRevival
                         string iname = string.Join(" ", parts, 2, parts.Length - 2);
                         InventoryItemData item = null;
                         foreach (InventoryItemData it in tm.InventoryItems.Values) if (string.Equals(it.m_Name, iname, StringComparison.OrdinalIgnoreCase)) { item = it; break; }
+                        if (item == null && iname.Length == 36) try { item = tm.GetInventoryItem(new ResourceId(new Guid(iname))); } catch (FormatException) { }   // or the item's guid
                         if (card == null || item == null) return "no card or item";
                         CardTemplate eq = CardTemplate.GetEquippedCardTemplate(card, item.m_Id, ResourceId.Invalid);
                         string res = "deck editor: " + eq.m_Id.m_Guid + " altArt=" + eq.m_HasAlternateArt + " image=" + eq.m_CardImagePath + " text=" + eq.m_GameText;

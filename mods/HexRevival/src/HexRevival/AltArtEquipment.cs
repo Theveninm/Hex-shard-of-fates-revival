@@ -18,6 +18,10 @@ namespace HexRevival
     /// Session.CheckForAlternateCardTemplate (battle). For an alternate art without versions, both now take the base
     /// card's version and give it the alternate art's picture: a copy of the equipped template, registered under an id
     /// made from both ids (the same on every PC, for online games).
+    ///
+    /// The same goes for any other printing of a card with the same name and text but no versions of its own (reprints
+    /// in other sets, e.g. Boulder Brute, Execute, Immortal Tears; found by the dev "eqscan", 2026-12-01): its equipment
+    /// did nothing either.
     /// </summary>
     public static class AltArtEquipment
     {
@@ -29,9 +33,9 @@ namespace HexRevival
         {
             try
             {
-                if (asked == null || found != asked || !asked.m_HasAlternateArt || HasVersions(asked)) return found;
+                if (asked == null || found != asked || asked.m_EquipmentModifiedCard || HasVersions(asked)) return found;
                 CardTemplate b = Base(asked);
-                if (b == null) return found;
+                if (b == null || b == asked || (!asked.m_HasAlternateArt && b.m_GameText != asked.m_GameText)) return found;
                 CardTemplate equipped = lookup(b);
                 return equipped == null || equipped == b ? found : Copy(equipped, asked);
             }
@@ -58,7 +62,111 @@ namespace HexRevival
             return s_Bases.TryGetValue(alt.m_Name, out b) ? b : null;
         }
 
-        /// <summary>The equipped template with the alternate art's picture and frame.</summary>
+        /// <summary>
+        /// Dev "eqscan [name]": every card printing (same name) without the equipment versions another printing of
+        /// that name has; with a name, every printing of that card.
+        /// </summary>
+        public static string Scan(string name)
+        {
+            Dictionary<string, List<CardTemplate>> byName = new Dictionary<string, List<CardTemplate>>();
+            foreach (CardTemplate t in Singleton<TemplateManager>.Instance.Cards.Values)
+            {
+                if (t == null || t.m_Name == null || t.m_EquipmentModifiedCard) continue;
+                List<CardTemplate> l;
+                if (!byName.TryGetValue(t.m_Name, out l)) byName[t.m_Name] = l = new List<CardTemplate>();
+                l.Add(t);
+            }
+            StringBuilder sb = new StringBuilder();
+            int n = 0;
+            foreach (KeyValuePair<string, List<CardTemplate>> kv in byName)
+            {
+                if (name.Length > 0 && !string.Equals(kv.Key, name, StringComparison.OrdinalIgnoreCase)) continue;
+                CardTemplate withVersions = kv.Value.Find(HasVersions);
+                if (name.Length == 0 && (withVersions == null || kv.Value.Count < 2)) continue;
+                foreach (CardTemplate t in kv.Value)
+                {
+                    if (name.Length == 0 && HasVersions(t)) continue;
+                    n++;
+                    sb.Append(kv.Key).Append(" | ").Append(t.m_Id.m_Guid).Append(" versions=").Append(HasVersions(t) ? t.tac.Get(ListAttrs.AlternateVersions).Count : 0)
+                      .Append(" altArt=").Append(t.m_HasAlternateArt).Append(" set=").Append(t.m_SetId).Append(" rarity=").Append(t.m_CardRarity)
+                      .Append(" sameText=").Append(withVersions != null && withVersions.m_GameText == t.m_GameText)
+                      .Append(" image=").Append(t.m_CardImagePath).Append('\n');
+                }
+            }
+            return n + " printing(s)\n" + sb;
+        }
+
+        /// <summary>Dev "eqversions &lt;card guid&gt;": the card's equipment versions and, in a battle, whether each one's condition holds for the human player.</summary>
+        public static string Versions(string guid)
+        {
+            CardTemplate t = Singleton<TemplateManager>.Instance.GetCardTemplate(new ResourceId(new Guid(guid)));
+            if (t == null || !HasVersions(t)) return "no versions";
+            StandaloneSession ss = Server.CurrentSession;
+            Player human = null;
+            if (ss != null) foreach (Player pl in ss.GetAllPlayers()) if (pl != null && !Server.IsAIId(pl.m_PlayerId)) human = pl;
+            StringBuilder sb = new StringBuilder();
+            sb.Append("session=").Append(ss != null).Append(" human=").Append(human != null ? human.m_PlayerId.ToString() + " equipment=" + string.Join(",", human.m_Equipment.ConvertAll(e => e.m_Guid.ToString().Substring(0, 8)).ToArray()) : "none");
+            if (human != null) { CardTemplate pick = ss.CheckForAlternateCardTemplate(t, human); sb.Append(" game's pick=").Append(pick != null ? pick.m_Id.m_Guid.ToString() : "null"); }
+            sb.Append('\n');
+            foreach (TAC v in t.tac.Get(ListAttrs.AlternateVersions))
+            {
+                TAC cond = v.Get(TACAttrs.Condition);
+                string holds = "?";
+                if (human != null && cond != null)
+                    try { holds = ss.EvaluateCondition(cond, new TAC(), human).ToString(); } catch (Exception e) { holds = "error " + e.Message; }
+                sb.Append(v.Get(StringAttrs.Guid)).Append(" condition=").Append(holds).Append('\n').Append(v.ToString()).Append("\n\n");
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>
+        /// Dev "eqdupes [name]": equipment names held by several item templates, with how many card versions require each
+        /// id: a copy whose id no version requires does nothing on its card.
+        /// </summary>
+        public static string Dupes(string name)
+        {
+            Dictionary<ResourceId, int> required = new Dictionary<ResourceId, int>();
+            foreach (CardTemplate t in Singleton<TemplateManager>.Instance.Cards.Values)
+            {
+                if (t == null || !HasVersions(t)) continue;
+                foreach (TAC v in t.tac.Get(ListAttrs.AlternateVersions))
+                {
+                    TAC cond = v.Get(TACAttrs.Condition);
+                    TACList req = cond != null ? cond.Get(ListAttrs.RequiredEquipment) : null;
+                    if (req == null) continue;
+                    foreach (TAC r in req)
+                    {
+                        string g = r.Get(StringAttrs.Guid);
+                        if (string.IsNullOrEmpty(g)) continue;
+                        ResourceId id = new ResourceId(new Guid(g));
+                        int n; required.TryGetValue(id, out n); required[id] = n + 1;
+                    }
+                }
+            }
+            Dictionary<string, List<InventoryItemData>> byName = new Dictionary<string, List<InventoryItemData>>();
+            foreach (InventoryItemData i in Singleton<TemplateManager>.Instance.InventoryItems.Values)
+            {
+                if (!(i is InventoryEquipmentData) || i.m_Name == null) continue;
+                List<InventoryItemData> l;
+                if (!byName.TryGetValue(i.m_Name.Trim(), out l)) byName[i.m_Name.Trim()] = l = new List<InventoryItemData>();
+                l.Add(i);
+            }
+            StringBuilder sb = new StringBuilder();
+            int groups = 0;
+            foreach (KeyValuePair<string, List<InventoryItemData>> kv in byName)
+            {
+                if (name.Length > 0 ? !string.Equals(kv.Key, name, StringComparison.OrdinalIgnoreCase) : kv.Value.Count < 2) continue;
+                groups++;
+                foreach (InventoryItemData i in kv.Value)
+                {
+                    int n; required.TryGetValue(i.m_Id, out n);
+                    sb.Append(kv.Key).Append(" | ").Append(i.m_Id.m_Guid).Append(" required by ").Append(n).Append(" version(s), owned ").Append(Inventory.Count(i.m_Id)).Append('\n');
+                }
+            }
+            return groups + " name(s)\n" + sb;
+        }
+
+        /// <summary>The equipped template with the other printing's picture and frame.</summary>
         private static CardTemplate Copy(CardTemplate equipped, CardTemplate alt)
         {
             string key = equipped.m_Id.m_Guid + "|" + alt.m_Id.m_Guid;
