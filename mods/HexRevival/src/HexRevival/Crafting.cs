@@ -742,44 +742,43 @@ namespace HexRevival
         public static string ConvertGems(bool toUnified)
         {
             if (Saves.Current == null || GameClient.Instance == null || GameClient.Instance.PlayerProfile == null) return "no account";
-            Dictionary<ResourceId, int> give = new Dictionary<ResourceId, int>();
+            // Everything worked out first, then one Inventory.Exchange (one save): a conversion stopped half-way used to
+            // keep the colors already taken and lose the others (GooseChase, 2026-12-01).
+            Dictionary<ResourceId, int> take = new Dictionary<ResourceId, int>(), give = new Dictionary<ResourceId, int>();
             int moved = 0;
-            Quietly(() =>
+            for (int c = 0; c <= Colors.Length; c++)
             {
-                for (int c = 0; c <= Colors.Length; c++)
+                ResourceId unified = UnifiedId(c);
+                if (toUnified)
                 {
-                    ResourceId unified = UnifiedId(c);
-                    if (toUnified)
+                    long total = 0;
+                    for (int tier = 0; tier < 4; tier++)
                     {
-                        int total = 0;
-                        for (int tier = 0; tier < 4; tier++)
-                        {
-                            ResourceId old = c < Colors.Length ? GemId(c, tier) : OreId(tier);
-                            int n = Inventory.Count(old);
-                            if (n <= 0) continue;
-                            n = ExtendedArt.Spend(old, n, false, out _);
-                            total += n * TierValue(tier);
-                            moved += n;
-                        }
-                        if (total > 0) Merge(give, unified, total);
+                        ResourceId old = c < Colors.Length ? GemId(c, tier) : OreId(tier);
+                        int n = Inventory.Count(old);
+                        if (n <= 0) continue;
+                        take[old] = n;
+                        total += (long)n * TierValue(tier);
+                        moved += n;
                     }
-                    else
+                    if (total > 0) give[unified] = (int)Math.Min(int.MaxValue, total);
+                }
+                else
+                {
+                    int left = Inventory.Count(unified);
+                    if (left <= 0) continue;
+                    take[unified] = left;
+                    moved += left;
+                    for (int tier = 3; tier >= 0; tier--)
                     {
-                        int left = Inventory.Count(unified);
-                        if (left <= 0) continue;
-                        left = ExtendedArt.Spend(unified, left, false, out _);
-                        moved += left;
-                        for (int tier = 3; tier >= 0; tier--)
-                        {
-                            int n = left / TierValue(tier);
-                            if (n <= 0) continue;
-                            left -= n * TierValue(tier);
-                            Merge(give, c < Colors.Length ? GemId(c, tier) : OreId(tier), n);
-                        }
+                        int n = left / TierValue(tier);
+                        if (n <= 0) continue;
+                        left -= n * TierValue(tier);
+                        give[c < Colors.Length ? GemId(c, tier) : OreId(tier)] = n;
                     }
                 }
-                Give(give);
-            });
+            }
+            Quietly(() => Inventory.Exchange(take, give));
             string res = moved + " gem(s) converted into " + Describe(give);
             Debug.Log("[HexRevival] [Crafting] unified gems " + (toUnified ? "on" : "off") + ": " + res);
             return res;

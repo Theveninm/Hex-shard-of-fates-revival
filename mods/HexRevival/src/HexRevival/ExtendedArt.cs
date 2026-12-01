@@ -48,6 +48,7 @@ namespace HexRevival
         {
             lastId = 0;
             int taken = Inventory.Consume(item, n), left = taken;
+            if (Inventory.IsStacked(item)) return taken;   // one client stack, already updated by Inventory
             PlayerProfile profile = GameClient.Instance.PlayerProfile;
             foreach (PlayerInventoryItem i in profile.InventoryItems.ToArray())
             {

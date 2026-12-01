@@ -470,8 +470,9 @@ and gives its party passive. Levels are saved per account (merc_levels.txt). Not
 - "Also divide mercenary upgrades" (Settings, Account tab, under "Gold prices divided by"): the upgrade's 25,000 gold is
   divided by the gold price divisor too (`Mercenaries.UpgradeCost`).
 - Dismissing a mercenary (offline accounts, not "unlock everything"): a "Dismiss" button on the mercenary's sheet
-  (right-click on it) removes it from the inventory and every party for 1,000 gold × its rarity (Common 1 … Legendary 4;
-  the player's proposal). Its level, deck template and deck cards stay: found again, it comes back at its level.
+  (right-click on it) removes it for 1,000 gold × its rarity per copy (Common 1 … Legendary 4; the player's proposal).
+  With several copies, it offers the extra copies only (one kept) or all of them; the parties lose it only with the last
+  copy. Its level, deck template and deck cards stay: found again, it comes back at its level.
 
 Where each mercenary comes from, on progression accounts ("unlock everything" accounts own all 82 finished
 mercenaries of the game data; the four unfinished ones, build tag FutureRelease, are never given):

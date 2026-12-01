@@ -58,7 +58,8 @@ and rebuilds locally what the server used to do: game rules, AI opponent, your c
   down into gems and parts, and missing ones are crafted from them and stardust. Stardust also unlocks a card's
   extended art. With **one gem per color** (a further option, off by default), gems have no rarity: a card breaks
   down into 1, 10, 100 or 1,000 gems of its color by rarity and is crafted for twice that.
-- **Mercenaries**: an owned mercenary can be dismissed from its sheet for 1,000 gold × its rarity, and an account
+- **Mercenaries**: an owned mercenary can be dismissed from its sheet for 1,000 gold × its rarity per copy (extra
+  copies only, or all), and an account
   option also divides the mercenary upgrade price by the gold price divisor (off by default).
 - **Primal chest upgrades give cards** (an account option, on by default): a Wheel of Fate upgrade on a primal chest,
   which cannot go higher, gives a random PvP card and a random PvE card of its set (two of each for a double upgrade).
