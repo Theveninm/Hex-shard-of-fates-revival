@@ -5,7 +5,7 @@ Update it in the same pull request as any change that adds, settles or removes a
 feature, and give the user the new text with each release (CLAUDE.md, release step 5).
 Detailed register: docs/PLACEHOLDERS.md; sources: docs/PROGRESSION.md.
 Discord limit: 4,000 characters with Nitro, 2,000 without. Split the post at a section heading if it grows past that.
-Last updated: 1.2.47 (2026-12-01).
+Last updated: after 1.2.47 (2026-12-02).
 -->
 Here is the list of the elements that are already known to be missing or placeholders, if you have information about their original behavior, don't hesitate to post it, also, if you find something missing that is not part of that list, please report it so that i can investigate:
 *Guesses are marked PLACEHOLDER in the code and listed in docs/PLACEHOLDERS.md. Any video or memory that settles one is welcome!*
@@ -37,6 +37,7 @@ Here is the list of the elements that are already known to be missing or placeho
 **❄️ Frost Ring Arena**
 • Missing: the Swarm! Swarm!, Rage and Charge! challenges (they change every card, and no game card does that)
 • Guessed: one challenge per tier; which bosses in which tier; how often Uruunaz and Zakiir show up; the top tiers' decks; opponents' equipment; how gold is split between fights; what chests hold; who plays the new Runic / Banners challenges
+• **Equipment text vs card**: The Ruin of Ripplewood with Pandemonium Perforators now bounces opposing cards with cost X *or less*, as the gloves say (the card data said exactly X; which one the original did is unknown)
 • **Tunneling challenge**: the secret tunneled card is a troop that has Tunneling (from the opponent's deck, or a random one). Whether the original gave Tunneling to a troop without it is unknown (a 2016 report says no troop was tunneled at all)
 
 **💰 Loot & economy** (most important first)
