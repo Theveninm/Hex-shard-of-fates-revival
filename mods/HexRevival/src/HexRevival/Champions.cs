@@ -126,14 +126,31 @@ namespace HexRevival
             return null;
         }
 
+        /// <summary>
+        /// Id of a new champion: above every champion's, and above every id still found in the saves. The id of the last
+        /// champion was given again once it was deleted, and the new champion took over what the saves still kept under
+        /// it: its map, dungeon run, quests and hometown flags, mercenary party (found while looking into g00dbye's
+        /// new champions, 2026-12-02). A deleted champion's saves stay (unused) under an id no one gets again.
+        /// </summary>
+        private static ulong NextId()
+        {
+            ulong max = 0;
+            foreach (champion_bits x in s_Champions) max = Math.Max(max, x.Id);
+            List<IEnumerable<ulong>> used = new List<IEnumerable<ulong>>();
+            try { used.Add(Campaign.ChampionsWithSaves()); } catch (Exception e) { Debug.LogWarning("[HexRevival] [Champions] ids: " + e.Message); }
+            try { used.Add(Dungeons.ChampionsWithRuns()); } catch (Exception e) { Debug.LogWarning("[HexRevival] [Champions] ids: " + e.Message); }
+            try { used.Add(Quests.ChampionsWithProgress()); } catch (Exception e) { Debug.LogWarning("[HexRevival] [Champions] ids: " + e.Message); }
+            try { used.Add(Mercenaries.ChampionsWithParties()); } catch (Exception e) { Debug.LogWarning("[HexRevival] [Champions] ids: " + e.Message); }
+            foreach (IEnumerable<ulong> ids in used) foreach (ulong id in ids) max = Math.Max(max, id);
+            return max + 1;
+        }
+
         private static object HandleRequest(object args)
         {
             AddChampionRequestArgs add = args as AddChampionRequestArgs;
             if (add != null)
             {
-                ulong id = 1;
-                foreach (champion_bits x in s_Champions) if (x.Id >= id) id = x.Id + 1;
-                champion_bits c = New(id, add.ChampionName);
+                champion_bits c = New(NextId(), add.ChampionName);
                 c.Race = add.Race; c.ChampionClass = add.ChampionClass; c.Gender = add.Gender;
                 c.OwnerChampionId = add.OwnerChampionId;
                 c.PetName = add.PetName ?? "";

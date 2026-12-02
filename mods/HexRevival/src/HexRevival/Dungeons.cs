@@ -567,6 +567,9 @@ namespace HexRevival
             return s_Runs.TryGetValue(champ, out r) && r.Def != null ? r : null;
         }
 
+        /// <summary>Champions with a run (Champions.NextId).</summary>
+        internal static IEnumerable<ulong> ChampionsWithRuns() { Load(); return new List<ulong>(s_Runs.Keys); }
+
         /// <summary>True while the champion is inside a dungeon.</summary>
         public static bool InDungeon(ulong champ) { return Get(champ) != null; }
 
@@ -580,32 +583,38 @@ namespace HexRevival
                 if (!File.Exists(FilePath)) return;
                 foreach (string line in File.ReadAllLines(FilePath))
                 {
-                    string[] p = line.Split('|');
-                    if (p.Length < 11) continue;
-                    Run r = new Run { Champ = ulong.Parse(p[0]), Key = p[1], Last = Null(p[2]), ALoc = Null(p[3]), Outcome = Null(p[4]), Lost = p[5] == "1" };
-                    foreach (string s in List(p[6])) { int i = s.LastIndexOf(':'); if (i > 0) r.Steps[s.Substring(0, i)] = int.Parse(s.Substring(i + 1)); }
-                    r.Seen.UnionWith(List(p[7]));
-                    foreach (string s in List(p[8])) { int i = s.IndexOf('='); if (i > 0) r.Vars[s.Substring(0, i)] = s.Substring(i + 1); }
-                    r.VisitedNodes.AddRange(List(p[9]));
-                    r.VisitedPaths.AddRange(List(p[10]));
-                    // Runs from before 1.2.3: Last Rites was a dialogue only (the battle was in The Banshee). Not won yet:
-                    // Last Rites is played again, battle included.
-                    if (r.Key == "usurper" && !r.Vars.ContainsKey("lastrites"))
+                    // An unreadable line is skipped (it used to stop the loading of the runs after it, which the next save
+                    // then erased).
+                    try
                     {
-                        r.Vars["lastrites"] = "1";
-                        if (!r.Steps.ContainsKey("NodeG")) { r.Steps.Remove("NodeF"); r.Seen.Remove("NodeF:0"); }
-                        r.Steps.Remove("NodeG");
+                        string[] p = line.Split('|');
+                        if (p.Length < 11) continue;
+                        Run r = new Run { Champ = ulong.Parse(p[0]), Key = p[1], Last = Null(p[2]), ALoc = Null(p[3]), Outcome = Null(p[4]), Lost = p[5] == "1" };
+                        foreach (string s in List(p[6])) { int i = s.LastIndexOf(':'); if (i > 0) r.Steps[s.Substring(0, i)] = int.Parse(s.Substring(i + 1)); }
+                        r.Seen.UnionWith(List(p[7]));
+                        foreach (string s in List(p[8])) { int i = s.IndexOf('='); if (i > 0) r.Vars[s.Substring(0, i)] = s.Substring(i + 1); }
+                        r.VisitedNodes.AddRange(List(p[9]));
+                        r.VisitedPaths.AddRange(List(p[10]));
+                        // Runs from before 1.2.3: Last Rites was a dialogue only (the battle was in The Banshee). Not won yet:
+                        // Last Rites is played again, battle included.
+                        if (r.Key == "usurper" && !r.Vars.ContainsKey("lastrites"))
+                        {
+                            r.Vars["lastrites"] = "1";
+                            if (!r.Steps.ContainsKey("NodeG")) { r.Steps.Remove("NodeF"); r.Seen.Remove("NodeF:0"); }
+                            r.Steps.Remove("NodeG");
+                        }
+                        if (!r.Vars.ContainsKey("mercnode")) PickMercNode(r);   // runs from before 1.2.19
+                        // Runs from before 1.2.45, between the two Lukaz battles: the battle left is against Lukaz, Laid Low.
+                        int lukaz;
+                        if (r.Key == "kukatan" && r.Steps.TryGetValue("NodeN", out lukaz) && lukaz == 1)
+                        {
+                            r.Steps.Remove("NodeN");
+                            r.Seen.Remove("NodeN:1");
+                            r.Vars["lukazlow"] = "1";
+                        }
+                        s_Runs[r.Champ] = r;
                     }
-                    if (!r.Vars.ContainsKey("mercnode")) PickMercNode(r);   // runs from before 1.2.19
-                    // Runs from before 1.2.45, between the two Lukaz battles: the battle left is against Lukaz, Laid Low.
-                    int lukaz;
-                    if (r.Key == "kukatan" && r.Steps.TryGetValue("NodeN", out lukaz) && lukaz == 1)
-                    {
-                        r.Steps.Remove("NodeN");
-                        r.Seen.Remove("NodeN:1");
-                        r.Vars["lukazlow"] = "1";
-                    }
-                    s_Runs[r.Champ] = r;
+                    catch (Exception e) { Debug.LogError("[HexRevival] [Dungeons] unreadable line skipped: " + line + " (" + e.Message + ")"); }
                 }
             }
             catch (Exception e) { Debug.LogError("[HexRevival] [Dungeons] load: " + e); }
@@ -938,11 +947,10 @@ namespace HexRevival
             return gs;
         }
 
-        private static CampSummary Summary(Run r)
+        private static CampSummary Summary(ulong campId, Def d)
         {
-            Def d = r.Def;
             TemplateTypeInfo info = new TemplateTypeInfo(d.Name, "DUNGEON", null, false, false, "", "", d.BackgroundPrefab, d.NodesPrefab, d.Id);
-            return new CampSummary(r.CampId, info, CampaignType.DUNGEON, GameClient.Instance.PlayerProfile.ReckoningID, d.Name, true, 1, null);
+            return new CampSummary(campId, info, CampaignType.DUNGEON, GameClient.Instance.PlayerProfile.ReckoningID, d.Name, true, 1, null);
         }
 
         private static void Answer(Run r, ClientCampaignManager.StateCallback callback)
@@ -1006,10 +1014,27 @@ namespace HexRevival
         // ClientCampaignManager entry points (dungeon campaign ids, see Campaign)
         // ------------------------------------------------------------------
 
+        /// <summary>
+        /// A dungeon's summary (the client's campaign zone loads its map from it). The client can still hold the id of a
+        /// run that is over (its zone is reopened with the id it had before: back from a battle, a transition queued behind
+        /// a reward window, the champion's last campaign): without a summary its zone gives up ("OnStartUp_GetSummary
+        /// failed to return a summary", g00dbye 2026-12-02) and the champion cannot be played. Such an id gets the
+        /// starting dungeon's summary, so the zone loads, and its state request (QueryState) takes the champion where he is.
+        /// </summary>
         public static void GetSummary(ulong campId, List<CampSummary> res)
         {
             Run r = Get(campId - DunBase);
-            if (r != null) res.Add(Summary(r));
+            if (r == null) Debug.LogWarning("[HexRevival] [Dungeons] summary of " + campId + ": champion " + (campId - DunBase) + " has no run (" + RunList() + ")");
+            res.Add(Summary(campId, r != null ? r.Def : ByKey("crayburn")));
+        }
+
+        /// <summary>The runs in progress, for the log.</summary>
+        private static string RunList()
+        {
+            Load();
+            List<string> l = new List<string>();
+            foreach (Run x in s_Runs.Values) l.Add(x.Champ + ":" + x.Key);
+            return l.Count > 0 ? "runs " + string.Join(", ", l.ToArray()) : "no run";
         }
 
         public static void ActiveInfos(ulong champ, List<TemplateInfo> res)
@@ -1022,14 +1047,28 @@ namespace HexRevival
         {
             Run r = Get(campId - DunBase);
             if (r != null) { Answer(r, callback); return; }
-            // No run any more (finished elsewhere): back to the AZ1 map.
-            Campaign.ReturnToArea(campId - DunBase, null, null);
+            // No run any more (over while the client still held its id, see GetSummary): wherever the champion is now, as
+            // when he is played from the champion list (his hometown, a new run of the castle for a new champion, his map).
+            // It was the AZ1 map before, whatever the champion's zone or hometown.
+            NoRun(campId, "state", callback);
+        }
+
+        /// <summary>A request for a dungeon id without a run: the champion is sent where he is (see QueryState).</summary>
+        private static void NoRun(ulong campId, string what, ClientCampaignManager.StateCallback callback)
+        {
+            ulong champ = campId - DunBase;
+            Debug.LogWarning("[HexRevival] [Dungeons] " + what + " of " + campId + ": no run, the champion goes where he is");
+            Campaign.QueryCurrentCampaign(champ, gs =>
+            {
+                if (gs.CampID == campId) { if (callback != null) callback(gs); }   // a run of this id was started again
+                else Campaign.Notify(gs.CampID, champ, "return_parent", gs.GetCampaignType().ToString(), gs);
+            });
         }
 
         public static void Forfeit(ulong campId)
         {
             Run r = Get(campId - DunBase);
-            if (r == null) { Campaign.ReturnToArea(campId - DunBase, null, null); return; }
+            if (r == null) { NoRun(campId, "forfeit", null); return; }
             if (r.Def.Starter) { Debug.Log("[HexRevival] [Dungeons] forfeit ignored in " + r.Def.Name); return; }
             Leave(r, r.Lost ? "lost" : "forfeit");
         }
@@ -1037,7 +1076,7 @@ namespace HexRevival
         public static void StartLocation(ulong campId, string location, ClientCampaignManager.StateCallback callback)
         {
             Run r = Get(campId - DunBase);
-            if (r == null) return;
+            if (r == null) { NoRun(campId, "location", callback); return; }
             if (!r.Lost && location != null && Visible(r).Contains(location) && Available(r, Current(r, location)))
             {
                 r.ALoc = location;
@@ -1050,7 +1089,7 @@ namespace HexRevival
         public static void SendEvent(ulong campId, string evt, object[] args, ClientCampaignManager.StateCallback callback)
         {
             Run r = Get(campId - DunBase);
-            if (r == null) return;
+            if (r == null) { NoRun(campId, "event " + evt, callback); return; }
             string arg0 = args != null && args.Length > 0 && args[0] != null ? args[0].ToString() : null;
             if (evt != "visit_path") Debug.Log("[HexRevival] [Dungeons] event " + evt + (arg0 != null ? " " + arg0 : "") + " in " + r.ALoc);
             string room = r.ALoc;
@@ -1606,6 +1645,18 @@ namespace HexRevival
             string sub = parts.Length > 1 ? parts[1] : "";
             if (sub == "check") return Check();
             if (sub == "audit") return Audit();
+            if (sub == "stale" && parts.Length > 2)
+            {
+                // dev: "dun stale <champion id>" = opens that champion's dungeon id as the client does with an id it still
+                // holds (back from a battle, a queued transition): see GetSummary / QueryState
+                ulong sid;
+                if (!ulong.TryParse(parts[2], out sid)) return "dun stale <champion id>";
+                UICampaignZoneVMBase.StateContext sctx = new UICampaignZoneVMBase.StateContext();
+                sctx.CampaignId = DunBase + sid;
+                sctx.CampaignType = CampaignType.DUNGEON;
+                UICampaignZoneVMBase.TransitionToState(CampaignType.DUNGEON, sctx);
+                return "opening " + sctx.CampaignId + (InRun(sid) ? " (run in progress)" : " (no run)");
+            }
             if (sub == "go")
             {
                 // dev: "dun go <champion id>" = play that champion, as the champion select screen does
@@ -1699,7 +1750,7 @@ namespace HexRevival
                     return "skipped";
                 }
             }
-            return "dun check | go <champion> | enter <key> | map | clear <room> | leave | skipcrayburn";
+            return "dun check | go <champion> | stale <champion> | enter <key> | map | clear <room> | leave | skipcrayburn";
         }
     }
 }

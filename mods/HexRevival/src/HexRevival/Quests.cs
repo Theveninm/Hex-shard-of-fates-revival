@@ -241,6 +241,16 @@ namespace HexRevival
         /// <summary>Forgets the loaded progress (account switch).</summary>
         public static void Reset() { s_Progress = null; s_Flags = null; }
 
+        /// <summary>Champions with quests or flags (Champions.NextId).</summary>
+        internal static IEnumerable<ulong> ChampionsWithProgress()
+        {
+            Of(0);
+            List<ulong> l = new List<ulong>();
+            foreach (KeyValuePair<ulong, Dictionary<string, Progress>> kv in s_Progress) if (kv.Value.Count > 0) l.Add(kv.Key);
+            foreach (KeyValuePair<ulong, Dictionary<string, string>> kv in s_Flags) if (kv.Value.Count > 0) l.Add(kv.Key);
+            return l;
+        }
+
         public static string Flag(ulong champ, string key)
         {
             Of(champ);
@@ -273,7 +283,9 @@ namespace HexRevival
                             // champ|script|finished|done objectives (comma separated), or champ|#flag|key|value
                             string[] p = line.Split('|');
                             if (p.Length < 4) continue;
-                            ulong c = ulong.Parse(p[0]);
+                            ulong c;
+                            // One unreadable line is skipped (it stopped the loading of the lines after it, which the next save erased).
+                            if (!ulong.TryParse(p[0], out c)) { Debug.LogError("[HexRevival] [Quests] unreadable line skipped: " + line); continue; }
                             if (p[1] == "#flag")
                             {
                                 Dictionary<string, string> f;
@@ -282,7 +294,7 @@ namespace HexRevival
                                 continue;
                             }
                             Progress pr = new Progress { Finished = p[2] == "1" };
-                            foreach (string s in p[3].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)) pr.Done.Add(int.Parse(s));
+                            foreach (string s in p[3].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)) { int n; if (int.TryParse(s, out n)) pr.Done.Add(n); }
                             Dictionary<string, Progress> m;
                             if (!s_Progress.TryGetValue(c, out m)) s_Progress[c] = m = new Dictionary<string, Progress>();
                             m[p[1]] = pr;
