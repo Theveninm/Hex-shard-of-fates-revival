@@ -33,6 +33,9 @@ namespace HexRevival
 
         private static string FilePath { get { return Saves.File("parties.txt"); } }
 
+        /// <summary>Champions with a saved party (Champions.NextId).</summary>
+        internal static IEnumerable<ulong> ChampionsWithParties() { return new List<ulong>(All.Keys); }
+
         // File: one line per champion: champId|merc item id:deck template id:upgrade;...
         private static Dictionary<ulong, CampSysGeneral.Party.ChampionParty> All
         {

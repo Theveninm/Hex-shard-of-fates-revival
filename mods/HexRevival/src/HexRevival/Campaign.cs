@@ -1008,6 +1008,15 @@ namespace HexRevival
             return s_States.TryGetValue(champId, out st) && (st.Completed.Count > 1 || st.VisitedNodes.Count > 1);
         }
 
+        /// <summary>Champions with a saved map campaign (Champions.NextId).</summary>
+        internal static IEnumerable<ulong> ChampionsWithSaves()
+        {
+            LoadAll();
+            List<ulong> l = new List<ulong>();
+            foreach (CampState st in s_States.Values) l.Add(st.ChampId);
+            return l;
+        }
+
         /// <summary>True if this champion has a saved campaign (used for LastCampaignID).</summary>
         public static bool HasSave(ulong champId)
         {
@@ -1119,7 +1128,8 @@ namespace HexRevival
                 {
                     string[] p = line.Split('|');
                     if (p.Length < 7) continue;
-                    ulong campId = ulong.Parse(p[0]);
+                    ulong campId;
+                    if (!ulong.TryParse(p[0], out campId)) { Debug.LogError("[HexRevival] [Campaign] unreadable line skipped: " + line); continue; }
                     Zone z = ZoneOf(campId) ?? AZ1;
                     CampState st = new CampState { Z = z, ChampId = campId - z.Base, Started = p[1] == "1", LastNode = p[2] };
                     st.Completed.UnionWith(SplitList(p[3]));
@@ -1746,8 +1756,11 @@ namespace HexRevival
                 if (Quests.IsQuestCamp(id)) continue;
                 if (Dungeons.IsDunCamp(id)) { Dungeons.GetSummary(id, res); continue; }
                 if (IsPanoCamp(id)) { res.Add(PanoSummary(id - PanoBase)); continue; }
-                CampState st = Get(id, false);
+                // As QueryState: a map the client asks for is created if it has no save (no summary: its zone gives up,
+                // see Dungeons.GetSummary).
+                CampState st = GetOrCreate(id);
                 if (st != null) res.Add(Summary(st));
+                else Debug.LogWarning("[HexRevival] [Campaign] no summary for campaign " + id);
             }
             CampSummary[] arr = res.ToArray();
             Enqueue(() => callback(arr));
