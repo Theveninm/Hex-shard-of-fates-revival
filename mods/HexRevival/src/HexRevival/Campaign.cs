@@ -126,6 +126,9 @@ namespace HexRevival
         private static readonly Zone[] Zones = { AZ1, AZ2 };
 
         /// <summary>Zone of an AREA campaign id (null if not one).</summary>
+        /// <summary>The first id that cannot be a champion's: AZ1's campaign id is the champion id, AZ2's starts here.</summary>
+        internal static ulong FirstNonChampionId { get { return AZ2.Base; } }
+
         private static Zone ZoneOf(ulong campId)
         {
             if (campId >= PanoBase) return null;
