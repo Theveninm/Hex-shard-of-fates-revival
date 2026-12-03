@@ -9,11 +9,12 @@ Rule (from 1.2.6): no guess without the tag. A guess that the existing videos co
 placeholder, it is unfinished work: check the videos first (they are in campaign order, see
 claude/campaign-chronology-and-dungeons.md), and use a placeholder only for what no video shows.
 
-## The Ruin of Ripplewood with Pandemonium Perforators (2026-12-02)
+## Equipment text vs card data (2026-12-02, 2026-12-03)
 
 | What | Was | Now | Source / why |
 |---|---|---|---|
 | The Ruin of Ripplewood's Perforators versions (alone, and with Breached Socks) | opposing cards with cost exactly X go back to hand (the card data) | opposing cards with cost X **or less**, in effect and in the card's text, as the item's description says | The game's item text disagrees with its card data; ZymmerOP asked for the item's version. Which one the original server played is unknown (CardFixes.cs) |
+| Spirit of Retribution's Spectral Ambush Boots versions (alone, and with the other Spirit item) | "[DIAMOND]: When an opposing troop attacks, ... put this into play", active only with a Diamond threshold (the card data; the Spirit is a Sapphire card) | no threshold, as the item's description says | The item's text does not mention it (g00dbye). The dev "eqtext" scan found no other equipment version adding a threshold its item does not state (CardFixes.cs) |
 
 ## Alachian Sea pack commons, champion levels 16–20 (2026-11-24)
 

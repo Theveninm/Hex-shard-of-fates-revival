@@ -37,7 +37,7 @@ Here is the list of the elements that are already known to be missing or placeho
 **❄️ Frost Ring Arena**
 • Missing: the Swarm! Swarm!, Rage and Charge! challenges (they change every card, and no game card does that)
 • Guessed: one challenge per tier; which bosses in which tier; how often Uruunaz and Zakiir show up; the top tiers' decks; opponents' equipment; how gold is split between fights; what chests hold; who plays the new Runic / Banners challenges
-• **Equipment text vs card**: The Ruin of Ripplewood with Pandemonium Perforators now bounces opposing cards with cost X *or less*, as the gloves say (the card data said exactly X; which one the original did is unknown)
+• **Equipment text vs card**: where an item's description and its card version disagree, the item is followed (which one the original did is unknown): The Ruin of Ripplewood with Pandemonium Perforators bounces opposing cards with cost X *or less*; Spirit of Retribution with Spectral Ambush Boots needs no Diamond threshold
 • **Tunneling challenge**: the secret tunneled card is a troop that has Tunneling (from the opponent's deck, or a random one). Whether the original gave Tunneling to a troop without it is unknown (a 2016 report says no troop was tunneled at all)
 
 **💰 Loot & economy** (most important first)

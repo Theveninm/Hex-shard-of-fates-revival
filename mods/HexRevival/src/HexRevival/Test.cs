@@ -927,6 +927,8 @@ namespace HexRevival
                     return "empty hand";
                 case "eqscan": return AltArtEquipment.Scan(parts.Length > 1 ? string.Join(" ", parts, 1, parts.Length - 1) : "");   // dev: printings without their name's equipment versions
                 case "eqversions": return parts.Length > 1 ? AltArtEquipment.Versions(parts[1]) : "usage: eqversions <card guid>";   // dev
+                case "eqtext":   // dev: "eqtext" = equipment versions whose added abilities are not in the item's text (AltArtEquipment.TextCheck)
+                    return AltArtEquipment.TextCheck();
                 case "eqdupes": return AltArtEquipment.Dupes(parts.Length > 1 ? string.Join(" ", parts, 1, parts.Length - 1) : "");   // dev
                 case "eqtest":   // dev: "eqtest <card guid> <item name>" = that card's version with the item, as the deck editor shows it (card viewer) and, in a battle, given to the human player's hand with the item equipped
                     {

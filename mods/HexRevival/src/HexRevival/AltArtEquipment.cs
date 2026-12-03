@@ -120,6 +120,59 @@ namespace HexRevival
         }
 
         /// <summary>
+        /// Dev "eqtext": every card version made by one equipment item, compared with that item's own text. Lists the
+        /// abilities the version adds whose text is not in the item's description (e.g. Spirit of Retribution's
+        /// "[DIAMOND]:" threshold, g00dbye 2026-12-03; The Ruin of Ripplewood's "or less", ZymmerOP 2026-12-02).
+        /// </summary>
+        public static string TextCheck()
+        {
+            TemplateManager tm = Singleton<TemplateManager>.Instance;
+            StringBuilder sb = new StringBuilder();
+            int versions = 0, odd = 0;
+            foreach (CardTemplate t in tm.Cards.Values)
+            {
+                if (t == null || !HasVersions(t) || t.m_CardAbilities == null) continue;
+                HashSet<ResourceId> baseAbilities = new HashSet<ResourceId>();
+                foreach (CardAbilityContainer a in t.m_CardAbilities) baseAbilities.Add(a.m_CardAbilityId);
+                foreach (TAC v in t.tac.Get(ListAttrs.AlternateVersions))
+                {
+                    TAC cond = v.Get(TACAttrs.Condition);
+                    TACList req = cond != null ? cond.Get(ListAttrs.RequiredEquipment) : null;
+                    if (req == null || req.Count != 1) continue;   // one item: its text must describe the whole change
+                    string g = v.Get(StringAttrs.Guid), ig = req[0].Get(StringAttrs.Guid);
+                    if (string.IsNullOrEmpty(g) || string.IsNullOrEmpty(ig)) continue;
+                    CardTemplate vt = tm.GetCardTemplate(new ResourceId(new Guid(g)));
+                    InventoryItemData item = tm.GetInventoryItem(new ResourceId(new Guid(ig)));
+                    if (vt == null || item == null || vt.m_CardAbilities == null) continue;
+                    versions++;
+                    string desc = Plain(item.m_Description);
+                    foreach (CardAbilityContainer a in vt.m_CardAbilities)
+                    {
+                        if (baseAbilities.Contains(a.m_CardAbilityId)) continue;
+                        AbilityTemplate at = tm.GetAbilityTemplate(a.m_CardAbilityId);
+                        if (at == null) continue;
+                        string text = Plain(at.m_GameText);
+                        string cond2 = at.m_AbilityCondition != null ? at.m_AbilityCondition.GetType().Name : "";
+                        if (text.Length == 0 || desc.IndexOf(text, StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                        odd++;
+                        sb.Append(t.m_Name).Append(" + ").Append(item.m_Name).Append(" (").Append(g.Substring(0, 8)).Append(")\n  card:  ").Append(text)
+                          .Append(cond2.Length > 0 ? "  [condition " + cond2 + "]" : "").Append("\n  item:  ").Append(desc).Append('\n');
+                    }
+                }
+            }
+            return versions + " one-item versions, " + odd + " added abilities not in their item's text\n" + sb;
+        }
+
+        /// <summary>Text without markup, quotes or the X marker, spaces collapsed.</summary>
+        private static string Plain(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            s = System.Text.RegularExpressions.Regex.Replace(s, "<[^>]*>|\\[[a-z/][^\\]]*\\]", "");
+            s = s.Replace("[(X)]", "X").Replace("\"", "").Replace("\n", " ");
+            return System.Text.RegularExpressions.Regex.Replace(s, "\\s+", " ").Trim();
+        }
+
+        /// <summary>
         /// Dev "eqdupes [name]": equipment names held by several item templates, with how many card versions require each
         /// id: a copy whose id no version requires does nothing on its card.
         /// </summary>
