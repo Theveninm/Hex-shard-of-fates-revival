@@ -604,7 +604,7 @@ namespace HexRevival
                 }
                 // The sleeves of the bosses (Src.Game, their "Earned by defeating ..." texts).
                 string sleeve = o.Name.StartsWith("Hogarth") ? "Hogarth Sleeve" : o.Name.StartsWith("Uruunaz") ? "Uruunaz Sleeve" : o.Name.StartsWith("Zakiir") ? "Matriarch of Flames Sleeve" : null;
-                if (sleeve != null) AddSleeve(res, r, f, sleeve, IsRare(o) ? (o.Name.StartsWith("Uruunaz") ? "URUUNAZ" : "ZAKIIR") : "WIN");
+                if (sleeve != null) AddSleeve(res, r, f, sleeve);
                 return res;
             }
 
@@ -620,17 +620,22 @@ namespace HexRevival
                 List<ArenaReward> res = new List<ArenaReward>();
                 ArenaFight last = r.Fights[Fights - 1];
                 if (last.FightResults != "WIN") return res;
-                AddSleeve(res, r, last, "Frost Ring Arena Sleeve", "BONUS");
-                if (r.Info.Loses == 0) AddSleeve(res, r, last, "Frost Ring Arena Perfect Sleeve", "PERFECT");
+                AddSleeve(res, r, last, "Frost Ring Arena Sleeve");
+                if (r.Info.Loses == 0) AddSleeve(res, r, last, "Frost Ring Arena Perfect Sleeve");
                 return res;
             }
 
-            private static void AddSleeve(List<ArenaReward> into, Run r, ArenaFight f, string name, string reason)
+            private static void AddSleeve(List<ArenaReward> into, Run r, ArenaFight f, string name)
             {
                 InventoryItemData s = Item(name);
                 // Never twice (the loot window fails on twice the same sleeve).
                 if (s == null || Inventory.Count(s.m_Id) > 0 || r.Loot.Exists(x => x.TemplateID == s.m_Id) || into.Exists(x => x.TemplateID == s.m_Id)) return;
-                into.Add(new ArenaReward { ArenaInstance = r.Info.ArenaID, FightInstance = f.FightID, Type = "SLEEVE", Reason = reason, Rarity = "", TemplateID = s.m_Id });
+                // Reason "SLEEVE" whatever earned it: the loot window (UIArenaCampaignViewModel.OnArenaUpdateLoot) groups its
+                // lines by reason but looks a sleeve's up by its type, so a sleeve with the reason of a chest of the same
+                // window (Zakiir's or Uruunaz's chest and sleeve, a boss's WIN chests and its sleeve, the last fight's BONUS /
+                // PERFECT chests and the completion sleeves) was added twice under one key: the window threw and stayed empty
+                // (g00dbye, 2026-12-09, after Zakiir). The window then shows "SLEEVE" for it, its text for any other reason.
+                into.Add(new ArenaReward { ArenaInstance = r.Info.ArenaID, FightInstance = f.FightID, Type = "SLEEVE", Reason = "SLEEVE", Rarity = "", TemplateID = s.m_Id });
             }
 
             /// <summary>
@@ -1127,6 +1132,16 @@ namespace HexRevival
                         r.Challenges[r.Current] = parts[2];
                         Save();
                         return "fight " + (r.Current + 1) + ": " + Challenges[parts[2]].Name;
+                    }
+                case "opponent":   // dev: "arena opponent <name>" = that arena opponent on the current fight (e.g. Zakiir)
+                    {
+                        string name = parts.Length > 2 ? string.Join(" ", parts, 2, parts.Length - 2) : "";
+                        Opponents.Opponent o = null;
+                        for (int t = 1; t <= 5 && o == null; t++) o = Opponents.Pick(Opponents.Arena, t, x => x.Name.StartsWith(name, StringComparison.OrdinalIgnoreCase));
+                        if (r == null || o == null) return "no run or no opponent " + name;
+                        r.Opponents[r.Current] = o;
+                        Save();
+                        return "fight " + (r.Current + 1) + ": " + o.Name;
                     }
                 case "reset":
                     Data.Run = null;

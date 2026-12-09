@@ -158,6 +158,12 @@ Still PLACEHOLDER there: how many items a legendary (2) and a primal (3) chest h
 | Unified gems (account option "Crafting: one gem per color, no rarity", off by default) | one gem per card copy, of its rarity | 1 / 10 / 100 / 1,000 gems of its color by rarity; crafting a card 2 / 20 / 200 / 2,000 | PLACEHOLDER: Talekith's proposal; the original had no crafting |
 | Dismissing a mercenary (its sheet's "Dismiss" button) | not possible | 1,000 gold × its rarity (Common 1 … Legendary 4) | PLACEHOLDER: Talekith's proposal; the original had no way to get rid of a mercenary |
 
+## Core commons in boosters (2026-12-09)
+
+| What | Was | Now | Source / why |
+|---|---|---|---|
+| Commons of Frostheart and Doombringer boosters | the set's own commons only | the set's commons and its core commons set ("Frostheart Core Commons", "DoombringerCoreCommons", same set number), one pool, each card as likely | Talekith: no core common ever came out of a pack. The game files make them sets of their own with no booster; how many a real pack held is unknown (Progression.BoosterCommons) |
+
 ## Checked against Hex Codex and the HEX wiki (2026-10-30)
 Two new sources: Hex Codex (hex-codex.romosjr.workers.dev, Src.HexCodex: a tournament database of 46,674 decks, and an
 arena page quoting the game's own texts) and the HEX fandom wiki (hextcg.fandom.com, Src.Wiki: 1,227 pages, mostly

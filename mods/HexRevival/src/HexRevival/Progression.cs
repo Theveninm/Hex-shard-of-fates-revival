@@ -912,10 +912,36 @@ namespace HexRevival
             float v = UnityEngine.Random.value;
             res.Add((v < 0.125f ? RandomCard(set, ERarity.Legendary, null) : null) ?? RandomCard(set, ERarity.Rare, null));
             for (int i = 0; i < 4; i++) res.Add(RandomCard(set, ERarity.Uncommon, null));
-            for (int i = 0; i < 12; i++) res.Add(RandomCard(set, ERarity.Common, null) ?? RandomCard(set, ERarity.Uncommon, null));
+            List<CardTemplate> commons = BoosterCommons(set);
+            for (int i = 0; i < 12; i++) res.Add((commons.Count > 0 ? commons[UnityEngine.Random.Range(0, commons.Count)] : null) ?? RandomCard(set, ERarity.Uncommon, null));
             res.RemoveAll(c => c == null);
             if (v >= 0.125f && v < 0.125f + 0.875f * 0.2f) AlternateArt(set, res);
             return res;
+        }
+
+        /// <summary>
+        /// The commons of a booster: the set's, and those of its "core commons" set, the commons reprinted with that set
+        /// (Src.Game: "Frostheart Core Commons" with Frostheart, set 7; "DoombringerCoreCommons" with Doombringer, set 9;
+        /// a set of their own, no booster of their own). Until 1.2.49 no pack gave them (Talekith, 2026-12-09).
+        /// PLACEHOLDER: one pool, each common as likely as any other (how many core commons a pack held is not known).
+        /// </summary>
+        public static List<CardTemplate> BoosterCommons(CardSetTemplate set)
+        {
+            List<CardTemplate> res = new List<CardTemplate>(Pool(set, ERarity.Common));
+            CardSetTemplate core = CoreCommonsOf(set);
+            if (core != null) res.AddRange(Pool(core, ERarity.Common));
+            return res;
+        }
+
+        /// <summary>The "core commons" set released with that set (same set number, "Core Commons" in its name), or null.</summary>
+        public static CardSetTemplate CoreCommonsOf(CardSetTemplate set)
+        {
+            if (set == null) return null;
+            foreach (CardSetTemplate s in Singleton<TemplateManager>.Instance.CardSets.Values)
+                if (s != null && s != set && s.m_SetNo == set.m_SetNo && s.m_Name != null
+                    && s.m_Name.Replace(" ", "").IndexOf("CoreCommons", StringComparison.OrdinalIgnoreCase) >= 0
+                    && s.m_Name.IndexOf("alternates", StringComparison.OrdinalIgnoreCase) < 0) return s;
+            return null;
         }
 
         /// <summary>
@@ -1286,6 +1312,7 @@ namespace HexRevival
             object session = Server.CurrentSession;
             if (session != null && ReferenceEquals(session, s_EndedSession)) return;
             s_EndedSession = session;
+            CollectionTransforms.OnMatchEnded(session);   // Spectral Acorn -> Mystic Squirrel in the collection
             if (Saves.Current == null) return;
             // The tutorial gives nothing (it can be replayed at will from the menus).
             StandaloneSession ss = session as StandaloneSession;

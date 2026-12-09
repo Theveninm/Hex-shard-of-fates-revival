@@ -134,15 +134,32 @@ namespace HexRevival
         /// </summary>
         private static ulong NextId()
         {
+            // A champion's id is also its map's campaign id (AZ1), so it must stay below the next campaign range (AZ2's,
+            // then panoramas, dungeons, quests): an id of 500000 or more made the champion's map an AZ2 or dungeon id, and
+            // the champion could not be played (g00dbye 2026-12-02/03: "OnStartUp_GetSummary failed ... 1500005", then
+            // new champions getting ids around 500005). A larger number found in the saves is not a champion id: skipped,
+            // and logged with where it came from.
+            ulong limit = Campaign.FirstNonChampionId;
             ulong max = 0;
-            foreach (champion_bits x in s_Champions) max = Math.Max(max, x.Id);
-            List<IEnumerable<ulong>> used = new List<IEnumerable<ulong>>();
-            try { used.Add(Campaign.ChampionsWithSaves()); } catch (Exception e) { Debug.LogWarning("[HexRevival] [Champions] ids: " + e.Message); }
-            try { used.Add(Dungeons.ChampionsWithRuns()); } catch (Exception e) { Debug.LogWarning("[HexRevival] [Champions] ids: " + e.Message); }
-            try { used.Add(Quests.ChampionsWithProgress()); } catch (Exception e) { Debug.LogWarning("[HexRevival] [Champions] ids: " + e.Message); }
-            try { used.Add(Mercenaries.ChampionsWithParties()); } catch (Exception e) { Debug.LogWarning("[HexRevival] [Champions] ids: " + e.Message); }
-            foreach (IEnumerable<ulong> ids in used) foreach (ulong id in ids) max = Math.Max(max, id);
+            string source = "champions";
+            Consider("champions", Ids(), limit, ref max, ref source);
+            try { Consider("campaign", Campaign.ChampionsWithSaves(), limit, ref max, ref source); } catch (Exception e) { Debug.LogWarning("[HexRevival] [Champions] ids: " + e.Message); }
+            try { Consider("dungeons", Dungeons.ChampionsWithRuns(), limit, ref max, ref source); } catch (Exception e) { Debug.LogWarning("[HexRevival] [Champions] ids: " + e.Message); }
+            try { Consider("quests", Quests.ChampionsWithProgress(), limit, ref max, ref source); } catch (Exception e) { Debug.LogWarning("[HexRevival] [Champions] ids: " + e.Message); }
+            try { Consider("parties", Mercenaries.ChampionsWithParties(), limit, ref max, ref source); } catch (Exception e) { Debug.LogWarning("[HexRevival] [Champions] ids: " + e.Message); }
+            Debug.Log("[HexRevival] [Champions] new champion id " + (max + 1) + " (highest used: " + max + ", in " + source + ")");
             return max + 1;
+        }
+
+        private static IEnumerable<ulong> Ids() { foreach (champion_bits x in s_Champions) yield return x.Id; }
+
+        private static void Consider(string what, IEnumerable<ulong> ids, ulong limit, ref ulong max, ref string source)
+        {
+            foreach (ulong id in ids)
+            {
+                if (id >= limit) { Debug.LogWarning("[HexRevival] [Champions] ids: " + id + " in " + what + " is not a champion id, skipped"); continue; }
+                if (id > max) { max = id; source = what; }
+            }
         }
 
         private static object HandleRequest(object args)

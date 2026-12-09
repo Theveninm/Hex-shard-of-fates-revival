@@ -604,6 +604,10 @@ namespace HexRevival
                             r.Steps.Remove("NodeG");
                         }
                         if (!r.Vars.ContainsKey("mercnode")) PickMercNode(r);   // runs from before 1.2.19
+                        // Runs from before 1.2.49 whose challenge was drawn on a room played with the scene's own deck.
+                        string mn;
+                        if (r.Vars.TryGetValue("mercnode", out mn) && mn != "-" && RoomOf(r, mn) != null && !Cleared(r, mn)
+                            && RoomOf(r, mn).Steps.Exists(st => st.Enc != null && SceneDeckFor(st.Enc))) PickMercNode(r);
                         // Runs from before 1.2.45, between the two Lukaz battles: the battle left is against Lukaz, Laid Low.
                         int lukaz;
                         if (r.Key == "kukatan" && r.Steps.TryGetValue("NodeN", out lukaz) && lukaz == 1)
@@ -633,8 +637,42 @@ namespace HexRevival
             List<string> rooms = new List<string>();
             if (d != null && !d.Starter)
                 foreach (Room room in d.Rooms.Values)
-                    if (!room.Final && room.Steps.Exists(st => st.Enc != null)) rooms.Add(room.Id);
+                    if (!room.Final && room.Steps.Exists(st => st.Enc != null) && !room.Steps.Exists(st => st.Enc != null && SceneDeckFor(st.Enc)))
+                        rooms.Add(room.Id);
             r.Vars["mercnode"] = rooms.Count > 0 ? rooms[UnityEngine.Random.Range(0, rooms.Count)] : "-";
+        }
+
+        /// <summary>
+        /// True when an encounter of that name (its tokens matching any value) gives the human player a deck of its own:
+        /// the champion and mercenaries do not play, so the room cannot be a mercenary challenge (Brutecrown Bluff's Lair of
+        /// Nogg Nogg, "you will be playing as her": GooseChase 2026-12-09, the challenge was drawn there and counted won).
+        /// </summary>
+        private static bool SceneDeckFor(string encNames)
+        {
+            Index();
+            TemplateManager tm = Singleton<TemplateManager>.Instance;
+            foreach (string n in encNames.Split('|'))
+            {
+                // Regex.Escape turns "{ALLYN}" into "\{ALLYN}": any token matches anything.
+                string pattern = "^" + System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Escape(n.Trim()), @"\\\{[A-Z0-9]+}", ".*") + "$";
+                foreach (KeyValuePair<string, string> kv in s_Encs)
+                {
+                    if (!System.Text.RegularExpressions.Regex.IsMatch(kv.Key, pattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase)) continue;
+                    SceneData sd;
+                    Guid g;
+                    if (IsGuid(kv.Value, out g) && tm.CampaignScenes.TryGetValue(new ResourceId(g), out sd) && HumanSceneDeck(sd as EncounterScene)) return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>True when the scene's human player has a deck of the scene's own.</summary>
+        internal static bool HumanSceneDeck(EncounterScene es)
+        {
+            if (es == null || es.m_EncounterPlayers == null) return false;
+            foreach (EncounterPlayer p in es.m_EncounterPlayers)
+                if (p != null && !p.m_IsAI && p.m_EncounterDeck.IsValid) return true;
+            return false;
         }
 
         private static string MercNode(Run r)
@@ -1350,7 +1388,10 @@ namespace HexRevival
                 // The mercenary challenge room won by a party mercenary: one challenge for it (see PickMercNode), and the
                 // reward's "Challenge Completed" line with its bonus gold (Progression.OnCampaignBattleWon).
                 string challengeMerc = null;
-                if (room == MercNode(r) && !string.IsNullOrEmpty(b.Merc))
+                SceneData playedScene = null;
+                Guid encGuid;
+                if (enc != null && IsGuid(enc, out encGuid)) Singleton<TemplateManager>.Instance.CampaignScenes.TryGetValue(new ResourceId(encGuid), out playedScene);
+                if (room == MercNode(r) && !string.IsNullOrEmpty(b.Merc) && !HumanSceneDeck(playedScene as EncounterScene))
                 {
                     r.Vars["mercnode"] = "-";
                     Mercenaries.AddChallenge(b.Merc);
@@ -1645,6 +1686,15 @@ namespace HexRevival
             string sub = parts.Length > 1 ? parts[1] : "";
             if (sub == "check") return Check();
             if (sub == "audit") return Audit();
+            if (sub == "mercrooms")
+            {
+                // dev: "dun mercrooms" = the battle rooms left out of the mercenary challenge (played with the scene's deck)
+                StringBuilder sb = new StringBuilder();
+                foreach (Def d in Defs())
+                    foreach (Room room in d.Rooms.Values)
+                        if (room.Steps.Exists(st => st.Enc != null && SceneDeckFor(st.Enc))) sb.Append(d.Key).Append('/').Append(room.Id).Append(room.Final ? " (final)" : "").Append('\n');
+                return sb.Length > 0 ? sb.ToString() : "none";
+            }
             if (sub == "stale" && parts.Length > 2)
             {
                 // dev: "dun stale <champion id>" = opens that champion's dungeon id as the client does with an id it still

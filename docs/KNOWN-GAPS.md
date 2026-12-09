@@ -32,7 +32,7 @@ Here is the list of the elements that are already known to be missing or placeho
 
 **🧑‍🤝‍🧑 Mercenaries**
 • Every upgrade costs the same (2 challenges + 25,000 gold): only one level's price is known
-• Which dungeon room is the "mercenary challenge" room: random (the real rule is unknown)
+• Which dungeon room is the "mercenary challenge" room: random (the real rule is unknown), never a battle played with the scene's own deck (Lair of Nogg Nogg, Tomb of Omens)
 
 **❄️ Frost Ring Arena**
 • Missing: the Swarm! Swarm!, Rage and Charge! challenges (they change every card, and no game card does that)
@@ -45,6 +45,7 @@ Here is the list of the elements that are already known to be missing or placeho
 • Chest rarity from boosters: uncommon 27%, rare 10%, legendary 4%, from about 150 packs opened on video (small sample)
 • How many items legendary / primal chests hold
 • PvE packs' exact contents; special packs' contents (race packs, Kismet's Draft, GenCon 2016)
+• Frostheart and Doombringer boosters: their core commons share the common slots with the set's own commons, each card as likely (how many core commons a real pack held is unknown)
 • Alachian Sea packs' 2 commons come from sets 5–9 (Herofall to Doombringer), a choice so later commons can be found; which sets the real packs used is unknown
 • Store gold prices (boosters, special packs, stardust, Kismet packs, full sets, and the Prize Exchange in gold: 10 gold per Siege Sack or Cosmic Coin by default)
 • Account level rewards: the "fixed commons", which stardust and how much, which alternate art and at which level, which sleeve

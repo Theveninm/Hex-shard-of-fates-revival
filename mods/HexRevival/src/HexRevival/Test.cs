@@ -927,6 +927,22 @@ namespace HexRevival
                     return "empty hand";
                 case "eqscan": return AltArtEquipment.Scan(parts.Length > 1 ? string.Join(" ", parts, 1, parts.Length - 1) : "");   // dev: printings without their name's equipment versions
                 case "eqversions": return parts.Length > 1 ? AltArtEquipment.Versions(parts[1]) : "usage: eqversions <card guid>";   // dev
+                case "collxform":   // dev: "collxform <old guid> <new guid>" = as if the human's card had been replaced in the collection in this battle (CollectionTransforms)
+                    if (parts.Length < 3 || Server.CurrentSession == null) return "usage: collxform <old> <new> (in a battle)";
+                    CollectionTransforms.OnChange(Server.CurrentSession, new UID(UID.Type.ServicePlayer, 0x1001UL), new ResourceId(new Guid(parts[1])), new ResourceId(new Guid(parts[2])));
+                    return "noted";
+                case "setlist":   // dev: "setlist" = the game's card sets: name, number, tags, release date, card count, booster
+                    {
+                        StringBuilder sb = new StringBuilder();
+                        HashSet<ResourceId> boosters = new HashSet<ResourceId>();
+                        foreach (InventoryItemData it in Singleton<TemplateManager>.Instance.InventoryItems.Values)
+                        { InventoryCardPack cp = it as InventoryCardPack; if (cp != null && cp.m_CardPackType == ECardPackType.BoosterPack) boosters.Add(cp.m_SetId); }
+                        foreach (CardSetTemplate cs in Singleton<TemplateManager>.Instance.CardSets.Values)
+                            if (cs != null) sb.Append(cs.m_Name).Append(" | ").Append(cs.m_SetNo).Append(" | ").Append(cs.m_Tags).Append(" | ").Append(cs.m_ReleaseDate).Append(boosters.Contains(cs.m_Id) ? " | booster, commons " + Progression.BoosterCommons(cs).Count + " (core: " + (Progression.CoreCommonsOf(cs) != null ? Progression.CoreCommonsOf(cs).m_Name : "-") + ")" : "").Append('\n');
+                        return sb.ToString();
+                    }
+                case "eqtext":   // dev: "eqtext" = equipment versions whose added abilities are not in the item's text (AltArtEquipment.TextCheck)
+                    return AltArtEquipment.TextCheck();
                 case "eqdupes": return AltArtEquipment.Dupes(parts.Length > 1 ? string.Join(" ", parts, 1, parts.Length - 1) : "");   // dev
                 case "eqtest":   // dev: "eqtest <card guid> <item name>" = that card's version with the item, as the deck editor shows it (card viewer) and, in a battle, given to the human player's hand with the item equipped
                     {
