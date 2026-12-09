@@ -1114,7 +1114,7 @@ namespace HexRevival
             Cards(g, ERarity.Epic, Progression.Pool(set, ERarity.Epic), 0.875f * 0.2f);
             Cards(g, ERarity.Rare, Progression.Pool(set, ERarity.Rare), 0.875f * 0.8f);
             Cards(G(c, Loc.Get("g_per_pack", RarityName(ERarity.Uncommon), 4)), ERarity.Uncommon, Progression.Pool(set, ERarity.Uncommon), 1f, 4);
-            Cards(G(c, Loc.Get("g_per_pack", RarityName(ERarity.Common), 12)), ERarity.Common, Progression.Pool(set, ERarity.Common), 1f, 12);
+            Cards(G(c, Loc.Get("g_per_pack", RarityName(ERarity.Common), 12)), ERarity.Common, Progression.BoosterCommons(set), 1f, 12);
         }
 
         /// <summary>

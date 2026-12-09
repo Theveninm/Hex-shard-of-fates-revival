@@ -486,6 +486,35 @@ namespace HexRevival
             try { GameClient.Instance.PlayerProfile.RemoveDeck(new UID(UID.Type.Deck, id)); } catch (Exception e) { Debug.LogWarning("[HexRevival] [Decks] RemoveDeck: " + e.Message); }
         }
 
+        /// <summary>
+        /// A card replaced in the collection by another (Spectral Acorn -> Mystic Squirrel, see CollectionTransforms): in
+        /// each of the account's own decks holding more copies of it than the collection still has, the extra copies
+        /// become the new card (sideboard first, then the end of the deck), so a deck never plays copies the player no
+        /// longer owns (the deck would get copies of its own, see Instances). Returns how many were replaced.
+        /// </summary>
+        public static int ReplaceUnowned(ResourceId oldTemplate, ResourceId newTemplate)
+        {
+            int owned = Collection.Count(oldTemplate), total = 0;
+            foreach (StoredDeck d in s_Decks.Values)
+            {
+                if (d.Common || d.Foreign || !string.IsNullOrEmpty(d.Owner) && d.Owner != OwnerHere) continue;
+                int extra = d.Cards.FindAll(t => t == oldTemplate).Count + d.Side.FindAll(t => t == oldTemplate).Count - owned;
+                if (extra <= 0) continue;
+                foreach (List<ResourceId> list in new[] { d.Side, d.Cards })
+                    for (int i = list.Count - 1; i >= 0 && extra > 0; i--)
+                        if (list[i] == oldTemplate) { list[i] = newTemplate; extra--; total++; }
+                try
+                {
+                    PlayerProfile profile = GameClient.Instance.PlayerProfile;
+                    profile.RemoveDeck(new UID(UID.Type.Deck, d.Id));
+                    profile.AddDeck(ToBits(d));
+                }
+                catch (Exception e) { Debug.LogWarning("[HexRevival] [Decks] ReplaceUnowned: " + e.Message); }
+            }
+            if (total > 0) Save();
+            return total;
+        }
+
         /// <summary>A player deck as sent to the client (null if unknown).</summary>
         public static deck_bits Bits(ulong deckId)
         {

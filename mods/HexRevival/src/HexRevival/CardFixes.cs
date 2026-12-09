@@ -20,11 +20,9 @@ namespace HexRevival
     /// the item's text is followed (cost X or less, in effect and in the card's text); whether the original server
     /// played it that way is not known.
     ///
-    /// Spirit of Retribution with Spectral Ambush Boots (g00dbye, 2026-12-03): the item gives "When an opposing troop
-    /// attacks, if this is in your hand, you may put this into play.", but the card's two Boots versions (Boots alone, and
-    /// with the other Spirit item) add it as "[DIAMOND]: ...", active only with a Diamond threshold: the Spirit is a
-    /// Sapphire card, so in most decks the Boots did nothing. The dev "eqtext" scan (AltArtEquipment.TextCheck) found no
-    /// other version adding a threshold its item does not state. PLACEHOLDER: the item's text is followed (no threshold).
+    /// Not changed: Spirit of Retribution with Spectral Ambush Boots needs a Diamond threshold that the boots' text
+    /// does not state ("[DIAMOND]:" in the card data). Players remember a balance patch adding it, as for Ethereal
+    /// Coated Boots, whose text does state it (mornox, Talekith, 2026-12-09): the card data is the patched game.
     /// </summary>
     public static class CardFixes
     {
@@ -35,8 +33,6 @@ namespace HexRevival
         private static readonly ResourceId RuinOpposingAbility = Id("a2056f12-6c1b-6d28-0f88-cd02a3d5b15e");   // "Put each opposing card with cost [(X)] into ..."
         private static readonly ResourceId RuinOpposingTarget = Id("11419d70-cd30-ffd2-ac6f-c08364819ddc");    // "each opposing card with cost [(X)]"
         private const string Exact = "opposing card with cost [(X)]", OrLess = "opposing card with cost [(X)] or less";
-        private static readonly ResourceId SpiritAmbushAbility = Id("77d53a24-bc61-bedb-6a24-685d9b546261");   // "[DIAMOND]: When an opposing troop attacks, ..."
-        private const string Diamond = "[DIAMOND]: When an opposing troop attacks", NoDiamond = "When an opposing troop attacks";
 
         private static ResourceId Id(string g) { return new ResourceId(new Guid(g)); }
 
@@ -62,7 +58,6 @@ namespace HexRevival
             if (count != s_LastCount) { s_LastCount = count; return false; }
 
             Ruin(tm, ability, target);
-            Spirit(tm);
             return true;
         }
 
@@ -103,23 +98,6 @@ namespace HexRevival
             foreach (CardTemplate c in tm.Cards.Values)
                 if (c != null && c.m_Name == "The Ruin of Ripplewood") texts += Retext(c, Exact, OrLess);
             Debug.Log("[HexRevival] [CardFixes] Ruin of Ripplewood with Pandemonium Perforators: opposing cards with cost X or less (" + users.Count + " version(s), " + texts + " text(s))");
-        }
-
-        private static void Spirit(TemplateManager tm)
-        {
-            AbilityTemplate ability = tm.GetAbilityTemplate(SpiritAmbushAbility);
-            if (ability == null) return;
-            List<string> users = Holders(tm, SpiritAmbushAbility);
-            foreach (string u in users)
-                if (!u.EndsWith("Spirit of Retribution")) { Debug.LogWarning("[HexRevival] [CardFixes] Spirit of Retribution: its ability is also on " + u + ", left as it is"); return; }
-            if (ability.m_AbilityCondition == null) return;   // already done
-            if (ability.m_AbilityCondition.GetType().Name != "AbilityControllerHasThresholdAbilityCondition")
-            { Debug.LogWarning("[HexRevival] [CardFixes] Spirit of Retribution: unexpected condition " + ability.m_AbilityCondition.GetType().Name + ", left as it is"); return; }
-            ability.m_AbilityCondition = null;
-            int texts = Retext(ability, Diamond, NoDiamond);
-            foreach (CardTemplate c in tm.Cards.Values)
-                if (c != null && c.m_Name == "Spirit of Retribution") texts += Retext(c, Diamond, NoDiamond);
-            Debug.Log("[HexRevival] [CardFixes] Spirit of Retribution with Spectral Ambush Boots: no Diamond threshold (" + users.Count + " version(s), " + texts + " text(s))");
         }
 
         /// <summary>The object's m_GameText with "from" replaced by "to" (once: not if "to" is already there); 1 if changed.</summary>

@@ -9,12 +9,11 @@ Rule (from 1.2.6): no guess without the tag. A guess that the existing videos co
 placeholder, it is unfinished work: check the videos first (they are in campaign order, see
 claude/campaign-chronology-and-dungeons.md), and use a placeholder only for what no video shows.
 
-## Equipment text vs card data (2026-12-02, 2026-12-03)
+## The Ruin of Ripplewood with Pandemonium Perforators (2026-12-02)
 
 | What | Was | Now | Source / why |
 |---|---|---|---|
 | The Ruin of Ripplewood's Perforators versions (alone, and with Breached Socks) | opposing cards with cost exactly X go back to hand (the card data) | opposing cards with cost X **or less**, in effect and in the card's text, as the item's description says | The game's item text disagrees with its card data; ZymmerOP asked for the item's version. Which one the original server played is unknown (CardFixes.cs) |
-| Spirit of Retribution's Spectral Ambush Boots versions (alone, and with the other Spirit item) | "[DIAMOND]: When an opposing troop attacks, ... put this into play", active only with a Diamond threshold (the card data; the Spirit is a Sapphire card) | no threshold, as the item's description says | The item's text does not mention it (g00dbye). The dev "eqtext" scan found no other equipment version adding a threshold its item does not state (CardFixes.cs) |
 
 ## Alachian Sea pack commons, champion levels 16–20 (2026-11-24)
 
@@ -158,6 +157,12 @@ Still PLACEHOLDER there: how many items a legendary (2) and a primal (3) chest h
 |---|---|---|---|
 | Unified gems (account option "Crafting: one gem per color, no rarity", off by default) | one gem per card copy, of its rarity | 1 / 10 / 100 / 1,000 gems of its color by rarity; crafting a card 2 / 20 / 200 / 2,000 | PLACEHOLDER: Talekith's proposal; the original had no crafting |
 | Dismissing a mercenary (its sheet's "Dismiss" button) | not possible | 1,000 gold × its rarity (Common 1 … Legendary 4) | PLACEHOLDER: Talekith's proposal; the original had no way to get rid of a mercenary |
+
+## Core commons in boosters (2026-12-09)
+
+| What | Was | Now | Source / why |
+|---|---|---|---|
+| Commons of Frostheart and Doombringer boosters | the set's own commons only | the set's commons and its core commons set ("Frostheart Core Commons", "DoombringerCoreCommons", same set number), one pool, each card as likely | Talekith: no core common ever came out of a pack. The game files make them sets of their own with no booster; how many a real pack held is unknown (Progression.BoosterCommons) |
 
 ## Checked against Hex Codex and the HEX wiki (2026-10-30)
 Two new sources: Hex Codex (hex-codex.romosjr.workers.dev, Src.HexCodex: a tournament database of 46,674 decks, and an
