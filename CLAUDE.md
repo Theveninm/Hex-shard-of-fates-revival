@@ -6,7 +6,9 @@
    `Version` and `AssemblyVersion` / `AssemblyFileVersion` (`tools/launcher/HexRevivalLauncher.cs`), in a pull request
    merged into `main` before building.
 2. **Archive:** build `HexRevival.dll` (`build.sh`) and `HexRevival.exe` + `HexRevival-Uninstall.exe` (`tools/launcher/build.sh`) from `main`, then
-   `tools/package.sh <version> <dll> <exe>`.
+   `tools/package.sh <version> <dll> <exe> <l10n>` (and `tools/macos/package.sh <version> <dll> <l10n>`), where
+   `<l10n>` is the folder of community translations kept out of the repository (they hold the game's texts; location:
+   the project's private notes). Repair a new version of a translation with `tools/l10n_fix.py` first.
 3. **GitHub release:** the user publishes it, or it is published with the user's release script on their PC
    (location and use: the project's private notes, not this repository).
 4. **Featured Content:** nothing to do. The mod builds its main menu panel itself from the latest GitHub release

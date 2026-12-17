@@ -76,6 +76,7 @@ and rebuilds locally what the server used to do: game rules, AI opponent, your c
   untick if you don't want it), left at any time from the menu (Esc), replayable from Help.
 - The game's original AI, combat engine reconstructed from the client code.
 - Interface in the game's language (English, French, German, Spanish, Italian, Portuguese, Polish, Russian, Turkish, Japanese, Chinese).
+  In Chinese, every card and the whole interface are translated, thanks to yangbowen's community translation.
 
 Not available (yet): Swiss and single-elimination tournaments.
 
