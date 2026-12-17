@@ -4,7 +4,8 @@ that machine translation tends to break, so the game's parser and icons keep wor
 
   * a card link closed with "<a>" instead of "</a>";
   * a keyword tooltip ([url=OnMouseOver(OnCardKeywordMouseOver::Keyword_X);]) whose keyword name was altered;
-  * an icon or color token ([ATK], [SAPPHIRE], [ARROWR]...) or a placeholder (<race>, #NAME#) that was translated.
+  * an icon or color token ([ATK], [SAPPHIRE], [ARROWR]...) or a placeholder (<race>, #NAME#) that was translated;
+  * invisible zero-width characters (U+FEFF, U+200B...) left inside words.
 
 A text whose tags (<b>, <a ...>) still don't match the source after that is emptied: the game then shows that card's
 English text rather than broken markup. Only those <target> texts change; the rest of the file is kept byte for byte.
@@ -20,6 +21,7 @@ UNIT = re.compile(r'(<source[^>]*>)([^<]*)(</source>\s*<target[^>/]*>)([^<]*)(</
 # Markup the game reads: tags, [..] tokens (icons, colors, [url=..], [-]), #PLACEHOLDERS#, {0}.
 MARKUP = re.compile(r'<[^<>]*>|\[[^\[\]]*\]|#[A-Z_]+#|\{\d+\}')
 CJK = re.compile(r'[　-〿一-鿿＀-￯]')
+ZW = re.compile('[\ufeff\u200b-\u200d\u2060]')
 URL = re.compile(r'\[url=[^\]]*\]')
 TAG = re.compile(r'<[^<>]*>')
 
@@ -61,9 +63,10 @@ def main():
 
     def sub(m):
         src, tgt = html.unescape(m.group(2)), html.unescape(m.group(4))
-        if not tgt or tokens(src) == tokens(tgt):
+        clean = ZW.sub('', tgt)
+        if not tgt or (clean == tgt and tokens(src) == tokens(tgt)):
             return m.group(0)
-        new = repair(src, tgt)
+        new = repair(src, clean) if tokens(src) != tokens(clean) else clean
         if tokens(src) != tokens(new):
             left.append((src, new))
             if sorted(TAG.findall(src)) != sorted(TAG.findall(new)):
