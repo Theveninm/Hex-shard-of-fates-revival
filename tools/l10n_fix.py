@@ -6,8 +6,9 @@ that machine translation tends to break, so the game's parser and icons keep wor
   * a keyword tooltip ([url=OnMouseOver(OnCardKeywordMouseOver::Keyword_X);]) whose keyword name was altered;
   * an icon or color token ([ATK], [SAPPHIRE], [ARROWR]...) or a placeholder (<race>, #NAME#) that was translated.
 
-Only the <target> texts it repairs change; the rest of the file is kept byte for byte.
-It prints the units it could not repair, for a human to look at.
+A text whose tags (<b>, <a ...>) still don't match the source after that is emptied: the game then shows that card's
+English text rather than broken markup. Only those <target> texts change; the rest of the file is kept byte for byte.
+It prints the units it could not repair, for a human (the translator) to look at.
 
 Usage: tools/l10n_fix.py <in.xlf> <out.xlf>
 """
@@ -20,6 +21,7 @@ UNIT = re.compile(r'(<source[^>]*>)([^<]*)(</source>\s*<target[^>/]*>)([^<]*)(</
 MARKUP = re.compile(r'<[^<>]*>|\[[^\[\]]*\]|#[A-Z_]+#|\{\d+\}')
 CJK = re.compile(r'[　-〿一-鿿＀-￯]')
 URL = re.compile(r'\[url=[^\]]*\]')
+TAG = re.compile(r'<[^<>]*>')
 
 
 def esc(s):
@@ -55,7 +57,7 @@ def repair(src, tgt):
 
 def main():
     data = open(sys.argv[1], encoding='utf-8', newline='').read()
-    fixed, left = [0], []
+    fixed, left, blanked = [0], [], [0]
 
     def sub(m):
         src, tgt = html.unescape(m.group(2)), html.unescape(m.group(4))
@@ -64,6 +66,9 @@ def main():
         new = repair(src, tgt)
         if tokens(src) != tokens(new):
             left.append((src, new))
+            if sorted(TAG.findall(src)) != sorted(TAG.findall(new)):
+                new = ''   # broken tags: English text instead
+                blanked[0] += 1
         if new == tgt:
             return m.group(0)
         fixed[0] += 1
@@ -72,7 +77,7 @@ def main():
     out = UNIT.sub(sub, data)
     open(sys.argv[2], 'w', encoding='utf-8', newline='').write(out)
     sys.stdout.reconfigure(encoding='utf-8')
-    print('repaired: %d, still different from the source markup: %d' % (fixed[0], len(left)))
+    print('repaired: %d, still different from the source markup: %d (%d left in English)' % (fixed[0], len(left), blanked[0]))
     for src, tgt in left:
         print('  EN: ' + src[:200])
         print('  ->  ' + tgt[:200])
