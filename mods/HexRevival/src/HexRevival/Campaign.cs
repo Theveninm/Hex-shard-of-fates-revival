@@ -2173,7 +2173,7 @@ namespace HexRevival
             // The battle HUD reads the level from the profile's current champion.
             SetCurrentChampion(champId);
             BattleEvents.Clear();
-            Enqueue(() => Patches.StartMatch(deck, new ResourceId(encounter), null, "campaign " + label));
+            Enqueue(() => Patches.StartMatch(deck, new ResourceId(encounter), null, "campaign " + label, story: true));
         }
 
         /// <summary>Called once when a match ends. Returns false if it was not a campaign battle.</summary>

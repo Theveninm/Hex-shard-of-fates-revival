@@ -157,6 +157,7 @@ namespace HexRevival
             SessionStateEncounterData data = new SessionStateEncounterData();
             data.SceneTemplateId = new ResourceId(new Guid(PracticeEncounterGuid));
             data.SessionFlags = ESessionFlags.IsEncounter | ESessionFlags.IsPvE;
+            s_NeutralStart = true;
             Debug.Log("[HexRevival] Practice -> local encounter " + PracticeEncounterGuid + " (original flags " + flags + ")");
             StandaloneGameClient_SendStartEncounter(self, sessionName, data);
             return false;
@@ -215,6 +216,9 @@ namespace HexRevival
                 Debug.Log("[HexRevival] starting local encounter: " + encounterData.SceneTemplateId);
                 Server.ResetCache();
                 FillNullLists(encounterData);
+                // The coin toss: random on the neutral encounter used as a stand-in, the scene's own rule otherwise.
+                CoinToss.Apply(encounterData.SceneTemplateId, s_NeutralStart);
+                s_NeutralStart = false;
                 // Campaign effects of this battle (dungeon boons, the robot, blessings): run like the scene's own.
                 encounterData.AbilitiesToRun.AddRange(Campaign.TakeBattleEffects());
                 // A Siege or Battlegrounds battle: its own session flags (the game's rules for it, where Quit leads).
@@ -334,8 +338,12 @@ namespace HexRevival
             e.SessionFlags |= immortal ? ESessionFlags.IsImmortalPvP : ESessionFlags.IsStandardPvP;
         }
 
+        /// <summary>The next match is on the neutral encounter as a stand-in: its coin toss is random (see CoinToss).</summary>
+        private static bool s_NeutralStart;
+
+        /// <param name="story">A battle of the scene itself (campaign, dungeon): the game's own coin toss rule.</param>
         public static void StartMatch(UID playerDeck, ResourceId scene, DeckTemplate aiDeck, string label,
-            EDeckPersonality aiPersonality = EDeckPersonality.Default, string siegeMessage = null, bool checkOwned = true)
+            EDeckPersonality aiPersonality = EDeckPersonality.Default, string siegeMessage = null, bool checkOwned = true, bool story = false)
         {
             try
             {
@@ -350,6 +358,7 @@ namespace HexRevival
                 }
                 s_PendingAIDeck = aiDeck;
                 s_PendingAIPersonality = aiPersonality;
+                s_NeutralStart = !story && scene.Equals(NeutralEncounterId);
                 Decks.LastDeck = playerDeck;
                 BattleStateContext context = new BattleStateContext();
                 context.m_SceneTemplateId = scene;
@@ -371,6 +380,7 @@ namespace HexRevival
             try
             {
                 ResourceId sceneId = new ResourceId(new Guid(OfflineEncounterGuid));
+                s_NeutralStart = true;
                 BattleStateContext context = new BattleStateContext();
                 context.m_SceneTemplateId = sceneId;
                 // Player deck: the last deck saved in the local profile (otherwise the encounter's).
