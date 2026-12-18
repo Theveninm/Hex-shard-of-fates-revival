@@ -56,6 +56,13 @@ namespace HexRevival
             // config.ini has already been read at this point, so standalone mode can be forced.
             apply("Main.FinializeInit", () => Prefix(harmony, typeof(Main), "FinializeInit", Type.EmptyTypes, "Main_FinializeInit"));
 
+            // Community translations shipped with the mod (BepInEx\plugins\HexRevival\Localization, e.g. the full
+            // Chinese card and UI texts): added as the last localization folder, so its files win over the game's
+            // Data\Localization ones of the same name, without touching the game files. FinializeInit calls
+            // InitFolderUtils after the plugin is loaded, so the folder is in place before any text is read.
+            apply("Main.GetExtraLocalizationFolders", () => harmony.Patch(AccessTools.Method(typeof(Main), "GetExtraLocalizationFolders"),
+                postfix: new HarmonyMethod(typeof(Hooks), "Main_ExtraLocalizationFolders")));
+
             apply("Steamy.IsRunningSteam", () => Prefix(harmony, typeof(Steamy), "IsRunningSteam", Type.EmptyTypes, "Steamy_IsRunningSteam"));
             apply("PlayerProfile.Login", () => Prefix(harmony, typeof(PlayerProfile), "Login",
                 new[] { typeof(string), typeof(string), typeof(string), typeof(string).MakeByRefType(), typeof(Dictionary<string, object>).MakeByRefType() },
@@ -493,6 +500,15 @@ namespace HexRevival
         private static bool s_Initialized;
 
         public static void Chests_SpinCost(ref int __result) { if (__result > 0) __result = HexRevival.Store.Gold(__result); }
+
+        public static void Main_ExtraLocalizationFolders(ref string[] __result)
+        {
+            string dir = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(Plugin).Assembly.Location), "Localization");
+            if (!System.IO.Directory.Exists(dir)) return;
+            List<string> folders = new List<string>(__result ?? new string[0]);
+            folders.Add(dir);
+            __result = folders.ToArray();
+        }
 
         public static void Main_FinializeInit()
         {
