@@ -174,7 +174,14 @@ namespace HexRevival
 
         private static void Prepare(Run r)
         {
-            foreach (Opponents.Opponent o in r.Opponents) Challenger(o);
+            // The fights point to their challengers by an id made from the opponent. A run saved with other ids (an
+            // opponent changed since) showed no portraits, and claiming its rewards threw in the client's loot window
+            // before the run was removed: it could never be left.
+            for (int i = 0; i < r.Opponents.Count; i++)
+            {
+                ulong id = Challenger(r.Opponents[i]).ChallengerID;
+                if (i < r.Fights.Count) r.Fights[i].ChallengerInstance = id;
+            }
             if (r.Challenges == null || r.Challenges.Count != r.Fights.Count) { r.Challenges = new List<string>(); foreach (ArenaFight f in r.Fights) r.Challenges.Add(""); }
             if (r.Buffs == null) r.Buffs = new List<string>();
             r.Info.Buffs = r.Buffs.ConvertAll(b => Buff(b).Shown);
@@ -183,6 +190,22 @@ namespace HexRevival
         // ------------------------------------------------------------------
         // Requests
         // ------------------------------------------------------------------
+
+        /// <summary>
+        /// UIArenaCampaignContext.AssignChampionHUD (prefix): the run's deck was deleted. The client reads it without a
+        /// check and throws before showing the lobby: only the background was left, with no way to give up the run
+        /// (NacaHDOP, 2026-12-22). The lobby is shown without the player's champion; see also Join and Battle.
+        /// </summary>
+        public static bool BeforeAssignChampionHud(UIArenaCampaignContext ctx, DeckCache deckData)
+        {
+            if (deckData != null && deckData.m_DeckBits != null) return true;
+            ctx.playerDeck = null;
+            ctx.playerChampion = null;
+            ctx.ChampionName = "";
+            ctx.PlayerDeckName = "";
+            ctx.PlayerChampion = null;
+            return false;
+        }
 
         /// <summary>
         /// UIArenaCampaignContext.AssignChampionHUD (postfix): the player's portrait and name for a campaign deck. The
@@ -241,6 +264,7 @@ namespace HexRevival
             }
             Debug.Log("[HexRevival] [Arena] join: " + (r != null ? r.Info.Wins + " wins, " + r.Info.Loses + " losses, fight " + (r.Current + 1) : "no run"));
             LocalServer.Answer(typeof(CampaignService.JoinCampaignArena), res, handler);
+            if (r != null && !Decks.Exists(r.Info.DeckId)) Notices.Show(Loc.Get("arena_deck_missing"));
         }
 
         public static void Refresh(Delegate handler)
@@ -533,10 +557,13 @@ namespace HexRevival
             else if (r.Info.Wins == 0)
             {
                 // The client shows "Better luck next time" and leaves the arena: it only removes a run (DestroyArenaData)
-                // from the loot window, which a run without wins never reaches. A finished run is removed here, or Join
-                // gives it back forever and no new run can start (TanakaOP, 2026-11-25: 3 games conceded).
+                // from the loot window, which a run without wins never reaches. The run is removed here, or Join gives it
+                // back forever and no new run can start (TanakaOP, 2026-11-25: 3 games conceded; NacaHDOP, 2026-12-22:
+                // given up before 3 losses). The client only asks for the cash out of a finished run or of one the player
+                // has confirmed giving up.
                 res.Error = EDoArenaCashOutError.FailedNoWins;
-                if (r.Info.Loses >= MaxLosses) { Data.Run = null; Save(); }
+                Data.Run = null;
+                Save();
             }
             else
             {
