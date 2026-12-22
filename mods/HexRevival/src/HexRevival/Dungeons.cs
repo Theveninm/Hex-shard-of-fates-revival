@@ -740,8 +740,16 @@ namespace HexRevival
         /// <summary>Every step done (a map node without content is always cleared: entrances, forks).</summary>
         private static bool Cleared(Run r, string node) { Room room = RoomOf(r, node); return room == null || Done(r, node) >= room.Steps.Count; }
 
-        /// <summary>The room was entered: its neighbours are revealed.</summary>
-        private static bool Opened(Run r, string node) { return Cleared(r, node) || Done(r, node) > 0; }
+        /// <summary>
+        /// The way past the room is open: its neighbours are revealed. A room is passed once every step is done, except a
+        /// step that needs other rooms first (Sister Midnight's battle after the five dreams): the way to them is open from
+        /// the step before. A room with several steps used to open after the first: one Scrapborn sister beaten and the
+        /// other lost, the Throne Room could be entered (GooseChase, 2026-12-22).
+        /// </summary>
+        private static bool Opened(Run r, string node)
+        {
+            return Cleared(r, node) || (Done(r, node) > 0 && Current(r, node).Requires.Length > 0);
+        }
 
         private static Step Current(Run r, string node)
         {
@@ -760,11 +768,15 @@ namespace HexRevival
             return s.RequireAny ? cleared > 0 : cleared == s.Requires.Length;
         }
 
-        /// <summary>Visible map nodes: the entrance, and the neighbours of every room entered.</summary>
+        /// <summary>
+        /// Visible map nodes: the entrance, and the neighbours of every room passed. The rooms already played stay on the
+        /// map with what they opened, even past a room not finished (runs from before 1.2.51, see Opened).
+        /// </summary>
         private static HashSet<string> Visible(Run r)
         {
             Dictionary<string, HashSet<string>> edges = Edges(r.Def);
             HashSet<string> vis = new HashSet<string> { r.Def.Start };
+            foreach (KeyValuePair<string, int> kv in r.Steps) if (kv.Value > 0 && !r.Def.Unused.Contains(kv.Key)) vis.Add(kv.Key);
             Queue<string> todo = new Queue<string>(vis);
             while (todo.Count > 0)
             {
@@ -776,6 +788,36 @@ namespace HexRevival
                         if (!r.Def.Unused.Contains(m) && vis.Add(m)) todo.Enqueue(m);
             }
             return vis;
+        }
+
+        /// <summary>
+        /// Runs from before 1.2.51 whose champion already walked past a room not finished (see Opened): back to the nearest
+        /// room on the map, usually the one left to win.
+        /// </summary>
+        private static void BackToMap(Run r, HashSet<string> vis)
+        {
+            if (r.ALoc != null) { vis.Add(r.ALoc); return; }   // a room in progress is played to its end
+            if (r.Last == null || vis.Contains(r.Last)) return;
+            Dictionary<string, HashSet<string>> edges = Edges(r.Def);
+            HashSet<string> seen = new HashSet<string> { r.Last };
+            Queue<string> todo = new Queue<string>(seen);
+            string back = null;
+            while (back == null && todo.Count > 0)
+            {
+                HashSet<string> next;
+                if (!edges.TryGetValue(todo.Dequeue(), out next)) continue;
+                foreach (string m in next)
+                {
+                    if (vis.Contains(m)) { back = m; break; }
+                    if (seen.Add(m)) todo.Enqueue(m);
+                }
+            }
+            string from = r.Last;
+            r.Last = back ?? r.Def.Start;
+            r.VisitedNodes.Remove(from);
+            r.VisitedPaths.RemoveAll(p => Array.IndexOf(p.Split('_'), from) >= 0);
+            Debug.Log("[HexRevival] [Dungeons] " + from + " is not open yet: back to " + r.Last);
+            Save();
         }
 
         /// <summary>Champion values used in the names: race, faction.</summary>
@@ -900,6 +942,8 @@ namespace HexRevival
         {
             Index();
             Def d = r.Def;
+            HashSet<string> vis = Visible(r);
+            BackToMap(r, vis);
             GameplayState gs = new GameplayState();
             gs.CampID = r.CampId;
             gs.ChampID = r.Champ;
@@ -914,7 +958,6 @@ namespace HexRevival
             gs.VisLocs = new List<Location>();
             gs.LocNodes = new List<Node>();
             gs.Encounters = new List<Game.Shared.Eval.Data.Encounter>();
-            HashSet<string> vis = Visible(r);
             foreach (string n in Edges(d).Keys)
             {
                 Step s = Current(r, n);

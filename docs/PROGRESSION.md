@@ -419,6 +419,8 @@ objective, turned in to Reese or Tezozo; until 1.2.24 nothing counted the repair
 of the other faction (Video: F 01 Coyotle for Underworld, F 02 Shin'hare for Ardent); Lukaz in one
 battle with one reward (Video: one window for Echo Ridge; Game: Lukaz turns into Lukaz, Laid Low inside the battle
 when his Behemoth leaves play; until 1.2.44 a second battle against Lukaz, Laid Low followed, StigroOP 2026-11-26).
+A room with several steps (the Colosseum's two sisters, Kukatan's Long Hallway talk then battle) opens the way past it
+once all of them are done; until 1.2.50 the first was enough (GooseChase 2026-12-22).
 Bonus gold (the game's hint: "a small amount of bonus gold if you manage to defeat an enemy on your
 first attempt"; Video, KVC 5 runs): a second gold line of 25% on every dungeon win from the run's second
 on, until the run's first defeat.
