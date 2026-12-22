@@ -22,13 +22,16 @@ namespace HexRevival
             if (s_Lines.Count == 0) return;
             float S = GameSkin.Scale;
             GUI.depth = -950;
-            float w = 640 * S, h = 34 * S;
+            float w = 640 * S, pad = 12 * S;
             float y = 80 * S;
+            GUIStyle style = GameSkin.Style("title", 18, GameSkin.Gold, TextAnchor.MiddleCenter, true);
             foreach (KeyValuePair<float, string> l in s_Lines)
             {
+                // A long text takes several lines (it was cut on both sides).
+                float h = Mathf.Max(34 * S, style.CalcHeight(new GUIContent(l.Value), w - 2 * pad) + 8 * S);
                 Rect r = new Rect((Screen.width - w) / 2f, y, w, h);
                 GUI.DrawTexture(r, GameSkin.Solid(new Color(0, 0, 0, 0.7f)));
-                GameSkin.Label(r, l.Value, GameSkin.Style("title", 18, GameSkin.Gold, TextAnchor.MiddleCenter));
+                GameSkin.Label(new Rect(r.x + pad, r.y, w - 2 * pad, h), l.Value, style);
                 y += h + 4 * S;
             }
         }
