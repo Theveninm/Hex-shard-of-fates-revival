@@ -626,6 +626,9 @@ namespace HexRevival
             });
         }
 
+        /// <summary>How chests.txt is read (Saves.SpecsOf, before the login).</summary>
+        internal static HexRevival.SaveFile.Spec FileSpec(string path) { return new HexRevival.SaveFile.Spec { Path = path, Valid = line => { ulong id; int n; string[] p = line.Split(' '); return p.Length >= 4 && ulong.TryParse(p[0], out id) && int.TryParse(p[1], out n) && int.TryParse(p[2], out n); }, MayBeEmpty = true }; }
+
         private static string s_Loaded;
 
         private static void Load()
@@ -634,10 +637,9 @@ namespace HexRevival
             s_Loaded = FilePath;
             s_Chests.Clear();
             s_NextChest = ChestBase + 1;
-            if (!File.Exists(FilePath)) return;
             try
             {
-                foreach (string line in File.ReadAllLines(FilePath))
+                foreach (string line in SaveFile.Lines(FileSpec(FilePath)))
                 {
                     string[] p = line.Split(' ');
                     if (p.Length < 4) continue;
@@ -661,7 +663,7 @@ namespace HexRevival
                 List<string> lines = new List<string>();
                 foreach (Chest c in s_Chests.Values)
                     lines.Add(c.Id + " " + (int)c.Rarity + " " + (int)c.Spin + " " + c.Set + (c.LootPack != null ? " " + c.Template + " " + c.LootPack : ""));
-                File.WriteAllLines(FilePath, lines.ToArray());
+                SaveFile.WriteLines(FilePath, lines);
             }
             catch (Exception e) { Debug.LogError("[HexRevival] [Packs] save: " + e); }
         }

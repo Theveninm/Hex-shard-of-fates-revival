@@ -573,6 +573,9 @@ namespace HexRevival
         /// <summary>True while the champion is inside a dungeon.</summary>
         public static bool InDungeon(ulong champ) { return Get(champ) != null; }
 
+        /// <summary>How dungeons.txt is read (Saves.SpecsOf, before the login).</summary>
+        internal static HexRevival.SaveFile.Spec FileSpec(string path) { return new HexRevival.SaveFile.Spec { Path = path, Valid = line => { ulong c; string[] p = line.Split('|'); return p.Length >= 11 && ulong.TryParse(p[0], out c); }, MayBeEmpty = true }; }
+
         // File: champ|key|last|aloc|outcome|lost|room:n,..|seen,..|k=v,..|visitedNodes,..|visitedPaths,..
         private static void Load()
         {
@@ -580,8 +583,7 @@ namespace HexRevival
             s_Runs = new Dictionary<ulong, Run>();
             try
             {
-                if (!File.Exists(FilePath)) return;
-                foreach (string line in File.ReadAllLines(FilePath))
+                foreach (string line in SaveFile.Lines(FileSpec(FilePath)))
                 {
                     // An unreadable line is skipped (it used to stop the loading of the runs after it, which the next save
                     // then erased).
@@ -699,7 +701,7 @@ namespace HexRevival
                         string.Join(",", steps.ToArray()), string.Join(",", new List<string>(r.Seen).ToArray()), string.Join(",", vars.ToArray()),
                         string.Join(",", r.VisitedNodes.ToArray()), string.Join(",", r.VisitedPaths.ToArray()) }));
                 }
-                File.WriteAllLines(FilePath, lines.ToArray());
+                SaveFile.WriteLines(FilePath, lines);
             }
             catch (Exception e) { Debug.LogError("[HexRevival] [Dungeons] save: " + e); }
         }

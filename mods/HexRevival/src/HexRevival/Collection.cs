@@ -332,9 +332,12 @@ namespace HexRevival
             AddBasicShards();
         }
 
+        /// <summary>How collection.txt, collection_extended.txt is read (Saves.SpecsOf, before the login).</summary>
+        internal static HexRevival.SaveFile.Spec FileSpec(string path) { return new HexRevival.SaveFile.Spec { Path = path, Valid = line => { int n; string[] p = line.Split(' '); return p.Length == 2 && int.TryParse(p[1], out n) && new ResourceId(p[0]).IsValid; }, MayBeEmpty = true }; }
+
         private static bool LoadFile()
         {
-            return File.Exists(FilePath) && ReadCounts(FilePath, s_Counts);
+            return ReadCounts(FilePath, s_Counts);
         }
 
         /// <summary>Writes the collection (after Take with save false).</summary>
@@ -347,10 +350,10 @@ namespace HexRevival
 
         private static bool ReadCounts(string path, Dictionary<ResourceId, int> into)
         {
-            if (!File.Exists(path)) return false;
+            if (!HexRevival.SaveFile.Exists(path)) return false;
             try
             {
-                foreach (string line in File.ReadAllLines(path))
+                foreach (string line in HexRevival.SaveFile.Lines(FileSpec(path)))
                 {
                     string[] p = line.Split(' ');
                     int n;
@@ -367,7 +370,7 @@ namespace HexRevival
             {
                 List<string> lines = new List<string>();
                 foreach (KeyValuePair<ResourceId, int> kv in counts) lines.Add(kv.Key + " " + kv.Value);
-                File.WriteAllLines(path, lines.ToArray());
+                HexRevival.SaveFile.WriteLines(path, lines);
             }
             catch (Exception e) { Debug.LogError("[HexRevival] [Collection] save " + Path.GetFileName(path) + ": " + e); }
         }

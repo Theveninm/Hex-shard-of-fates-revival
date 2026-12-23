@@ -269,6 +269,9 @@ namespace HexRevival
             Save();
         }
 
+        /// <summary>How quests.txt is read (Saves.SpecsOf, before the login).</summary>
+        internal static HexRevival.SaveFile.Spec FileSpec(string path) { return new HexRevival.SaveFile.Spec { Path = path, Valid = line => { ulong c; string[] p = line.Split('|'); return p.Length >= 4 && ulong.TryParse(p[0], out c); }, MayBeEmpty = true }; }
+
         private static Dictionary<string, Progress> Of(ulong champ)
         {
             if (s_Progress == null)
@@ -277,28 +280,27 @@ namespace HexRevival
                 s_Flags = new Dictionary<ulong, Dictionary<string, string>>();
                 try
                 {
-                    if (File.Exists(FilePath))
-                        foreach (string line in File.ReadAllLines(FilePath))
+                    foreach (string line in SaveFile.Lines(FileSpec(FilePath)))
+                    {
+                        // champ|script|finished|done objectives (comma separated), or champ|#flag|key|value
+                        string[] p = line.Split('|');
+                        if (p.Length < 4) continue;
+                        ulong c;
+                        // One unreadable line is skipped (it stopped the loading of the lines after it, which the next save erased).
+                        if (!ulong.TryParse(p[0], out c)) { Debug.LogError("[HexRevival] [Quests] unreadable line skipped: " + line); continue; }
+                        if (p[1] == "#flag")
                         {
-                            // champ|script|finished|done objectives (comma separated), or champ|#flag|key|value
-                            string[] p = line.Split('|');
-                            if (p.Length < 4) continue;
-                            ulong c;
-                            // One unreadable line is skipped (it stopped the loading of the lines after it, which the next save erased).
-                            if (!ulong.TryParse(p[0], out c)) { Debug.LogError("[HexRevival] [Quests] unreadable line skipped: " + line); continue; }
-                            if (p[1] == "#flag")
-                            {
-                                Dictionary<string, string> f;
-                                if (!s_Flags.TryGetValue(c, out f)) s_Flags[c] = f = new Dictionary<string, string>();
-                                f[p[2]] = p[3];
-                                continue;
-                            }
-                            Progress pr = new Progress { Finished = p[2] == "1" };
-                            foreach (string s in p[3].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)) { int n; if (int.TryParse(s, out n)) pr.Done.Add(n); }
-                            Dictionary<string, Progress> m;
-                            if (!s_Progress.TryGetValue(c, out m)) s_Progress[c] = m = new Dictionary<string, Progress>();
-                            m[p[1]] = pr;
+                            Dictionary<string, string> f;
+                            if (!s_Flags.TryGetValue(c, out f)) s_Flags[c] = f = new Dictionary<string, string>();
+                            f[p[2]] = p[3];
+                            continue;
                         }
+                        Progress pr = new Progress { Finished = p[2] == "1" };
+                        foreach (string s in p[3].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)) { int n; if (int.TryParse(s, out n)) pr.Done.Add(n); }
+                        Dictionary<string, Progress> m;
+                        if (!s_Progress.TryGetValue(c, out m)) s_Progress[c] = m = new Dictionary<string, Progress>();
+                        m[p[1]] = pr;
+                    }
                 }
                 catch (Exception e) { Debug.LogError("[HexRevival] [Quests] load: " + e); }
             }
@@ -318,7 +320,7 @@ namespace HexRevival
                 foreach (KeyValuePair<ulong, Dictionary<string, string>> c in s_Flags)
                     foreach (KeyValuePair<string, string> f in c.Value)
                         lines.Add(c.Key + "|#flag|" + f.Key.Replace("|", "/") + "|" + (f.Value ?? "").Replace("|", "/"));
-                File.WriteAllLines(FilePath, lines.ToArray());
+                SaveFile.WriteLines(FilePath, lines);
             }
             catch (Exception e) { Debug.LogError("[HexRevival] [Quests] save: " + e); }
         }

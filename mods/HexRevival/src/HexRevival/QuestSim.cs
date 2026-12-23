@@ -96,7 +96,8 @@ namespace HexRevival
                     ERace race = (ERace)Enum.Parse(typeof(ERace), p.Length > 1 ? p[1] : "Human", true);
                     foreach (string f in Directory.GetFiles(Folder)) File.Delete(f);
                     // id|name|level|class|race|gender|owner|deck|deck template|pet (deck: any id, the simulation plays no match)
-                    File.WriteAllText(Saves.File("champions.txt"), Champ + "|Sim|1|Warrior|" + race + "|Male|0|999999|0|\n");
+                    SaveFile.Forget(Folder);
+                    SaveFile.Write(Saves.File("champions.txt"), Champ + "|Sim|1|Warrior|" + race + "|Male|0|999999|0|\n");
                     Campaign.Reset();
                     Quests.Reset();
                     Champions.Reload();
