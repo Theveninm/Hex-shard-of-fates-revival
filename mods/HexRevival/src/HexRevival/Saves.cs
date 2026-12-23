@@ -319,7 +319,7 @@ namespace HexRevival
                 }
             }
             // Listed all the same: an account whose file was locked looked deleted.
-            catch (Exception e) { Debug.LogError("[HexRevival] [Saves] read " + name + ": " + e.Message); return new Info { Name = name, Unreadable = true }; }
+            catch (Exception e) { Debug.LogError("[HexRevival] [Saves] read " + name + ": " + e.Message); return new Info { Name = name, Unreadable = true, LastPlayed = System.IO.File.GetLastWriteTime(path) }; }
             return i;
         }
 

@@ -33,6 +33,31 @@ namespace HexRevival
         private static readonly HashSet<string> s_Damaged = new HashSet<string>();
         private static readonly HashSet<string> s_NotLoaded = new HashSet<string>();   // locked when it was to be loaded
 
+        // Saves that were refused (locked file), with the text to write: tried again by Tick, before the file is loaded, and at exit.
+        private static readonly Dictionary<string, string> s_Pending = new Dictionary<string, string>();
+        private const int RetryMs = 3000;
+        private static int s_LastRetry;
+
+        /// <summary>Every frame (AccountMenu): refused saves are tried again every few seconds.</summary>
+        public static void Tick()
+        {
+            if (s_Pending.Count == 0 || Environment.TickCount - s_LastRetry < RetryMs) return;
+            WritePending();
+        }
+
+        /// <summary>Tries the refused saves again, now.</summary>
+        public static void WritePending()
+        {
+            foreach (KeyValuePair<string, string> p in new List<KeyValuePair<string, string>>(s_Pending))
+            {
+                // The account was deleted in the meantime: nothing to save any more.
+                if (!Directory.Exists(Path.GetDirectoryName(p.Key))) { s_Pending.Remove(p.Key); continue; }
+                try { Replace(p.Key, p.Value, 1); s_Pending.Remove(p.Key); Log(p.Key + " saved after all"); }
+                catch (Exception e) { Log(p.Key + " still cannot be saved: " + e.Message); }
+            }
+            s_LastRetry = Environment.TickCount;
+        }
+
         /// <summary>The first of these files that cannot be opened to read and save, null if all can (a missing file is fine).</summary>
         public static string FirstLocked(IEnumerable<string> paths)
         {
@@ -71,8 +96,15 @@ namespace HexRevival
         /// </summary>
         public static State Load(string path, Func<string, bool> take)
         {
-            s_Damaged.Remove(path);
             s_NotLoaded.Add(path);
+            string refused;
+            if (s_Pending.TryGetValue(path, out refused))
+            {
+                // Newer than the file: saved first.
+                try { Replace(path, refused, Tries); s_Pending.Remove(path); }
+                catch (Exception e) { throw new SaveLockedException(path, e.Message); }
+            }
+            s_Damaged.Remove(path);
             string bak = path + ".bak", tmp = path + ".tmp";
             // Stopped between the two last steps of Write: the new version is whole, only its name is missing.
             if (!File.Exists(path) && File.Exists(tmp))
@@ -100,46 +132,54 @@ namespace HexRevival
             return state;
         }
 
-        /// <summary>Replaces the file. If that cannot be done safely, tells the player and throws, leaving the file as it was.</summary>
+        /// <summary>Replaces the file. If that cannot be done safely, tells the player, keeps the text to try again (Tick) and throws, leaving the file as it was.</summary>
         public static void Write(string path, string text)
         {
             if (s_NotLoaded.Contains(path)) throw new SaveLockedException(path, "not loaded, so not saved either");
             if (text.Length == 0) text = EmptyMark + "\n";
             try
             {
-                if (s_Damaged.Contains(path))
-                {
-                    if (File.Exists(path))
-                    {
-                        string aside = path + ".damaged-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
-                        Retry(() => File.Move(path, aside));
-                        Log(path + " kept as " + aside);
-                    }
-                    s_Damaged.Remove(path);
-                }
-                string tmp = path + ".tmp";
-                byte[] data = new UTF8Encoding(false).GetBytes(text);
-                Retry(() =>
-                {
-                    using (FileStream f = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None, 4096, FileOptions.WriteThrough))
-                        f.Write(data, 0, data.Length);
-                });
-                Retry(() => { if (File.Exists(path)) File.Delete(path); });
-                Retry(() => File.Move(tmp, path));
+                Replace(path, text, Tries);
+                s_Pending.Remove(path);
             }
             catch (Exception)
             {
                 Notices.Show(Loc.Get("save_failed", Path.GetFileName(path)));
+                s_Pending[path] = text;
+                s_LastRetry = Environment.TickCount;
                 throw;
             }
         }
 
-        private static void Retry(Action action)
+        private static void Replace(string path, string text, int tries)
+        {
+            if (s_Damaged.Contains(path))
+            {
+                if (File.Exists(path))
+                {
+                    string aside = path + ".damaged-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
+                    Retry(() => File.Move(path, aside), tries);
+                    Log(path + " kept as " + aside);
+                }
+                s_Damaged.Remove(path);
+            }
+            string tmp = path + ".tmp";
+            byte[] data = new UTF8Encoding(false).GetBytes(text);
+            Retry(() =>
+            {
+                using (FileStream f = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None, 4096, FileOptions.WriteThrough))
+                    f.Write(data, 0, data.Length);
+            }, tries);
+            Retry(() => { if (File.Exists(path)) File.Delete(path); }, tries);
+            Retry(() => File.Move(tmp, path), tries);
+        }
+
+        private static void Retry(Action action, int tries = Tries)
         {
             for (int i = 1; ; i++)
             {
                 try { action(); return; }
-                catch (Exception) { if (i == Tries) throw; }
+                catch (Exception) { if (i >= tries) throw; }
                 Thread.Sleep(WaitMs);
             }
         }

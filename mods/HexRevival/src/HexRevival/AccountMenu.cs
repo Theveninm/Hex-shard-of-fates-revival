@@ -122,6 +122,7 @@ namespace HexRevival
 
         private void Update()
         {
+            SaveFile.Tick();
             bool onLogin = OnLoginScreen();
             // Back on the login screen after logging out: choose an account again.
             if (!onLogin && m_LoggingIn && Time.realtimeSinceStartup - m_LoginRequestedAt > 5f) m_LoggingIn = false;
@@ -129,6 +130,8 @@ namespace HexRevival
             if (Visible && m_Saves == null) m_Saves = Saves.List();
             if (!Visible) m_Saves = null;
         }
+
+        private void OnApplicationQuit() { SaveFile.WritePending(); }
 
         /// <summary>Blocks clicks to the game's login dialog under the menu.</summary>
         private void BlockGameUi(bool block)
