@@ -26,7 +26,14 @@ namespace HexRevival
         {
             s_ReckId = reckId;
             s_Champions.Clear();
-            s_Champions.AddRange(ReadFile(FilePath));
+            SaveFile.Result read = SaveFile.Load(FilePath, line =>
+            {
+                champion_bits c = ParseLine(line);
+                if (c == null) return false;
+                if (Find(c.Id) == null) s_Champions.Add(c);
+                return true;
+            });
+            if (read != SaveFile.Result.Ok) Notices.Show(Loc.Get(read == SaveFile.Result.Restored ? "save_restored" : "save_damaged"));
             foreach (champion_bits c in s_Champions) c.LastCampaignID = Campaign.HasSave(c.Id) ? c.Id : 0UL;
             if (s_Champions.Count == 0)
             {
@@ -64,26 +71,34 @@ namespace HexRevival
                 if (File.Exists(path))
                     foreach (string line in File.ReadAllLines(path))
                     {
-                        string[] p = line.Split('|');
-                        if (p.Length < 10) continue;
-                        champion_bits c = New(ulong.Parse(p[0]), p[1]);
-                        c.Level = int.Parse(p[2]);
-                        c.ChampionClass = (EChampionClass)Enum.Parse(typeof(EChampionClass), p[3]);
-                        c.Race = (ERace)Enum.Parse(typeof(ERace), p[4]);
-                        c.Gender = (EGender)Enum.Parse(typeof(EGender), p[5]);
-                        c.OwnerChampionId = ulong.Parse(p[6]);
-                        c.LastDeckID = ulong.Parse(p[7]);
-                        c.DeckTemplateId = ulong.Parse(p[8]);
-                        c.PetName = p[9];
-                        if (p.Length > 10)
-                            foreach (string t in p[10].Split(';'))
-                                if (t.Length > 0) { try { c.ChampionTalents.Add(new ResourceId(t)); } catch { } }
-                        if (p.Length > 11) { int xp; if (int.TryParse(p[11], out xp)) c.CurrentXP = xp; }
-                        res.Add(c);
+                        champion_bits c = null;
+                        try { c = ParseLine(line); } catch (Exception e) { Debug.LogError("[HexRevival] [Champions] unreadable line skipped: " + line + ": " + e.Message); }
+                        if (c != null) res.Add(c);
                     }
             }
             catch (Exception e) { Debug.LogError("[HexRevival] [Champions] read " + path + ": " + e); }
             return res;
+        }
+
+        /// <summary>The champion on a line of champions.txt: null if it is cut short, an exception if a value is unreadable.</summary>
+        private static champion_bits ParseLine(string line)
+        {
+            string[] p = line.Split('|');
+            if (p.Length < 10) return null;
+            champion_bits c = New(ulong.Parse(p[0]), p[1]);
+            c.Level = int.Parse(p[2]);
+            c.ChampionClass = (EChampionClass)Enum.Parse(typeof(EChampionClass), p[3]);
+            c.Race = (ERace)Enum.Parse(typeof(ERace), p[4]);
+            c.Gender = (EGender)Enum.Parse(typeof(EGender), p[5]);
+            c.OwnerChampionId = ulong.Parse(p[6]);
+            c.LastDeckID = ulong.Parse(p[7]);
+            c.DeckTemplateId = ulong.Parse(p[8]);
+            c.PetName = p[9];
+            if (p.Length > 10)
+                foreach (string t in p[10].Split(';'))
+                    if (t.Length > 0) { try { c.ChampionTalents.Add(new ResourceId(t)); } catch { } }
+            if (p.Length > 11) { int xp; if (int.TryParse(p[11], out xp)) c.CurrentXP = xp; }
+            return c;
         }
 
         /// <summary>Reloads the champions of the save in use.</summary>
@@ -381,7 +396,7 @@ namespace HexRevival
                     sb.Append('|').Append(c.CurrentXP);
                     sb.Append('\n');
                 }
-                File.WriteAllText(FilePath, sb.ToString());
+                SaveFile.Write(FilePath, sb.ToString());
             }
             catch (Exception e) { Debug.LogError("[HexRevival] [Champions] save: " + e); }
         }
