@@ -1126,29 +1126,28 @@ namespace HexRevival
             s_States = new Dictionary<ulong, CampState>();
             try
             {
-                SaveFile.Load(FilePath, line =>
+                foreach (string line in SaveFile.Lines(FileSpec(FilePath)))
                 {
                     string[] p = line.Split('|');
-                    if (!ValidLine(line)) return false;
                     ulong campId = ulong.Parse(p[0]);
                     Zone z = ZoneOf(campId) ?? AZ1;
                     CampState st = new CampState { Z = z, ChampId = campId - z.Base, Started = p[1] == "1", LastNode = p[2] };
-                    if (s_States.ContainsKey(st.CampId)) return true;   // the backup's version of a campaign that was read
+                    if (s_States.ContainsKey(st.CampId)) continue;   // the backup's version of a campaign that was read
                     st.Completed.UnionWith(SplitList(p[3]));
                     st.Visible.UnionWith(SplitList(p[4]));
                     st.VisitedNodes.AddRange(SplitList(p[5]));
                     st.VisitedPaths.AddRange(SplitList(p[6]));
                     if (p.Length > 7) st.HausReady.UnionWith(SplitList(p[7]));
                     s_States[st.CampId] = st;
-                    return true;
-                });
+                }
             }
-            catch (SaveLockedException) { s_States = null; throw; }   // the login fails (Patches): never play on without it
             catch (Exception e) { Debug.LogError("[HexRevival] [Campaign] load: " + e); }
         }
 
-        /// <summary>Whether a line of campaign.txt can be read (AccountMenu, before the login).</summary>
-        internal static bool ValidLine(string line)
+        /// <summary>How campaign.txt is read (Saves.SpecsOf, before the login).</summary>
+        internal static HexRevival.SaveFile.Spec FileSpec(string path) { return new HexRevival.SaveFile.Spec { Path = path, Valid = ValidLine, Merge = true }; }
+
+        private static bool ValidLine(string line)
         {
             string[] p = line.Split('|');
             ulong campId;
@@ -1167,7 +1166,7 @@ namespace HexRevival
                         string.Join(",", new List<string>(st.Completed).ToArray()), string.Join(",", new List<string>(st.Visible).ToArray()),
                         string.Join(",", st.VisitedNodes.ToArray()), string.Join(",", st.VisitedPaths.ToArray()),
                         string.Join(",", new List<string>(st.HausReady).ToArray()) }));
-                SaveFile.Write(FilePath, lines.Count == 0 ? "" : string.Join("\n", lines.ToArray()) + "\n");
+                SaveFile.WriteLines(FilePath, lines);
             }
             catch (Exception e) { Debug.LogError("[HexRevival] [Campaign] save: " + e); }
         }

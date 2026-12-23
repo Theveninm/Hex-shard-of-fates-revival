@@ -161,6 +161,7 @@ namespace HexRevival
             Directory.CreateDirectory(bin);
             string to = Path.Combine(bin, i.Name + " " + DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss"));
             Directory.Move(from, to);
+            SaveFile.Forget(from);
             if (s_Current != null && s_Current.Folder == null && s_Current.Name == i.Name) s_Current = null;
             UnityEngine.Debug.Log("[HexRevival] [Saves] account " + i.Name + " deleted (moved to " + to + ")");
             return to;
@@ -223,8 +224,36 @@ namespace HexRevival
             return res;
         }
 
+        /// <summary>
+        /// The account's files that are read before the login, each with its backup (see SaveFile). The others (json: arena,
+        /// battlegrounds, siege, AI settings) are only checked for a lock.
+        /// </summary>
+        public static List<SaveFile.Spec> SpecsOf(Info i)
+        {
+            string dir = FolderOf(i);
+            return new List<SaveFile.Spec>
+            {
+                AccountSpec(Path.Combine(dir, "account.txt")),
+                Champions.FileSpec(Path.Combine(dir, "champions.txt")),
+                Campaign.FileSpec(Path.Combine(dir, "campaign.txt")),
+                Quests.FileSpec(Path.Combine(dir, "quests.txt")),
+                Dungeons.FileSpec(Path.Combine(dir, "dungeons.txt")),
+                Decks.FileSpec(Path.Combine(dir, "decks.txt")),
+                Decks.FileSpec(Decks.CommonPath),
+                DeckTemplates.FileSpec(Path.Combine(dir, "decktemplates.txt")),
+                Collection.FileSpec(Path.Combine(dir, "collection.txt")),
+                Collection.FileSpec(Path.Combine(dir, "collection_extended.txt")),
+                Inventory.FileSpec(Path.Combine(dir, "inventory.txt")),
+                Mercenaries.PartiesSpec(Path.Combine(dir, "parties.txt")),
+                Mercenaries.LevelsSpec(Path.Combine(dir, "merc_levels.txt")),
+                Packs.FileSpec(Path.Combine(dir, "chests.txt"))
+            };
+        }
+
+        private static SaveFile.Spec AccountSpec(string path) { return new SaveFile.Spec { Path = path, Valid = line => line.IndexOf('=') > 0 }; }
+
         /// <summary>The account as its file says now (the list may date from when the file was locked).</summary>
-        public static Info Reread(Info i) { return i.Folder != null ? Online : Read(i.Name) ?? i; }
+        public static Info Reread(Info i) { return i.Folder != null ? OpenOnline(true) : Read(i.Name, true) ?? i; }
 
         /// <summary>Selects the save used by the next login.</summary>
         public static void Select(Info save)
@@ -252,40 +281,40 @@ namespace HexRevival
         /// </summary>
         private static string OnlineDir { get { return Path.Combine(LocalServer.Root, "HexRevivalOnline" + Instance.Suffix); } }
 
-        public static Info Online
+        public static Info Online { get { return OpenOnline(false); } }
+
+        private static Info OpenOnline(bool open)
         {
-            get
-            {
-                Info i = ReadFrom(OnlineDir, "account.txt") ?? new Info { UnlockAll = true, Gold = UnlockedGold, LastPlayed = DateTime.Now };
-                i.Folder = OnlineDir;
-                i.Name = string.IsNullOrEmpty(OnlineProfile.Current.Name) ? "Online" : OnlineProfile.Current.Name;
-                i.UnlockAll = true;
-                i.GoldPrices = true;
-                i.GoldPerPlatinum = Store.DefaultGoldPerPlatinum;
-                i.GoldDivisor = 1;
-                return i;
-            }
+            Info i = ReadFrom(OnlineDir, "account.txt", open) ?? new Info { UnlockAll = true, Gold = UnlockedGold, LastPlayed = DateTime.Now };
+            i.Folder = OnlineDir;
+            i.Name = string.IsNullOrEmpty(OnlineProfile.Current.Name) ? "Online" : OnlineProfile.Current.Name;
+            i.UnlockAll = true;
+            i.GoldPrices = true;
+            i.GoldPerPlatinum = Store.DefaultGoldPerPlatinum;
+            i.GoldDivisor = 1;
+            return i;
         }
 
         /// <summary>Logged in with the online profile: the solo features (cheats...) are hidden.</summary>
         public static bool IsOnline { get { return s_Current != null && s_Current.Folder == OnlineDir; } }
 
-        private static Info Read(string name)
+        private static Info Read(string name, bool open = false)
         {
-            Info i = ReadFrom(Path.Combine(RootDir, name), "account.txt");
+            Info i = ReadFrom(Path.Combine(RootDir, name), "account.txt", open);
             if (i != null) i.Name = name;
             return i;
         }
 
-        private static Info ReadFrom(string dir, string file)
+        /// <summary>open: to play it (its backup is made or used). Otherwise only to list it.</summary>
+        private static Info ReadFrom(string dir, string file, bool open)
         {
             string path = Path.Combine(dir, file);
             string name = Path.GetFileName(dir);
-            if (!System.IO.File.Exists(path)) return null;
+            if (!SaveFile.Exists(path)) return null;
             Info i = new Info { Name = name };
             try
             {
-                foreach (string line in System.IO.File.ReadAllLines(path))
+                foreach (string line in open ? SaveFile.Lines(AccountSpec(path)) : new List<string>(System.IO.File.ReadAllLines(path)))
                 {
                     int eq = line.IndexOf('=');
                     if (eq <= 0) continue;
@@ -319,7 +348,7 @@ namespace HexRevival
                 }
             }
             // Listed all the same: an account whose file was locked looked deleted.
-            catch (Exception e) { Debug.LogError("[HexRevival] [Saves] read " + name + ": " + e.Message); return new Info { Name = name, Unreadable = true, LastPlayed = System.IO.File.GetLastWriteTime(path) }; }
+            catch (Exception e) { Debug.LogError("[HexRevival] [Saves] read " + name + ": " + e.Message); return new Info { Name = name, Unreadable = true, LastPlayed = System.IO.File.GetLastWriteTime(System.IO.File.Exists(path) ? path : path + ".bak") }; }
             return i;
         }
 
@@ -329,7 +358,7 @@ namespace HexRevival
             {
                 string dir = i.Folder ?? Path.Combine(RootDir, i.Name);
                 Directory.CreateDirectory(dir);
-                System.IO.File.WriteAllLines(Path.Combine(dir, "account.txt"), new[] {
+                SaveFile.WriteLines(Path.Combine(dir, "account.txt"), new List<string> {
                     "unlock=" + (i.UnlockAll ? "1" : "0"),
                     "gold=" + i.Gold,
                     "platinum=" + i.Platinum,

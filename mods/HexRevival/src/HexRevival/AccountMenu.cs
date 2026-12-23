@@ -100,7 +100,8 @@ namespace HexRevival
         }
 
         private bool m_LoggingIn;
-        private float m_LoginRequestedAt;
+        private float m_LoginRequestedAt, m_BackSince = -1f;
+        private bool m_LeftLogin;
         private readonly List<Behaviour> m_DisabledUi = new List<Behaviour>();
 
         private static bool OnLoginScreen()
@@ -125,7 +126,16 @@ namespace HexRevival
             SaveFile.Tick();
             bool onLogin = OnLoginScreen();
             // Back on the login screen after logging out: choose an account again.
-            if (!onLogin && m_LoggingIn && Time.realtimeSinceStartup - m_LoginRequestedAt > 5f) m_LoggingIn = false;
+            float now = Time.realtimeSinceStartup;
+            if (!onLogin && m_LoggingIn && now - m_LoginRequestedAt > 5f) m_LoggingIn = false;
+            // Logged out within these 5 seconds: the login screen was left, and has been back for a moment (not only between
+            // two screens of the login).
+            if (!onLogin) { m_LeftLogin = true; m_BackSince = -1f; }
+            else if (m_LoggingIn && m_LeftLogin)
+            {
+                if (m_BackSince < 0f) m_BackSince = now;
+                else if (now - m_BackSince > 1.5f) m_LoggingIn = false;
+            }
             BlockGameUi(Visible);
             if (Visible && m_Saves == null) m_Saves = Saves.List();
             if (!Visible) m_Saves = null;
@@ -161,6 +171,8 @@ namespace HexRevival
             if (login == null) return;
             m_LoggingIn = true;
             m_LoginRequestedAt = Time.realtimeSinceStartup;
+            m_LeftLogin = false;
+            m_BackSince = -1f;
             BlockGameUi(false);
             login.LoginToGame();
         }
@@ -173,17 +185,23 @@ namespace HexRevival
         {
             string locked = SaveFile.FirstLocked(Saves.FilesOf(save));
             if (locked != null) { Block(save, locked, SaveFile.State.Locked); return false; }
-            string dir = Saves.FolderOf(save);
-            return Whole(save, System.IO.Path.Combine(dir, "champions.txt"), Champions.ValidLine)
-                && Whole(save, System.IO.Path.Combine(dir, "campaign.txt"), Campaign.ValidLine);
-        }
-
-        private bool Whole(Saves.Info save, string path, System.Func<string, bool> valid)
-        {
-            SaveFile.State state = SaveFile.Inspect(path, valid);
-            if (state == SaveFile.State.Ok || state != SaveFile.State.Locked && m_Accepted.Contains(path)) return true;
-            Block(save, path, state);
-            return false;
+            List<SaveFile.Spec> files = Saves.SpecsOf(save);
+            string path = null;
+            try
+            {
+                foreach (SaveFile.Spec f in files) { path = f.Path; SaveFile.Recover(path); }
+                foreach (SaveFile.Spec f in files)
+                {
+                    SaveFile.State state = SaveFile.Inspect(f);
+                    if (state == SaveFile.State.Ok || state != SaveFile.State.Locked && m_Accepted.Contains(f.Path)) continue;
+                    Block(save, f.Path, state);
+                    return false;
+                }
+                // Read now, all together: the login uses what was read here, a file locked meanwhile changes nothing.
+                foreach (SaveFile.Spec f in files) { path = f.Path; SaveFile.Open(f); }
+                return true;
+            }
+            catch (SaveLockedException) { Block(save, path, SaveFile.State.Locked); return false; }
         }
 
         private void Block(Saves.Info save, string path, SaveFile.State state)
@@ -193,14 +211,6 @@ namespace HexRevival
             m_Problem = state;
             m_Screen = Screen.Problem;
             Debug.LogWarning("[HexRevival] [Saves] account " + save.Name + " not opened: " + System.IO.Path.GetFileName(path) + " " + state);
-        }
-
-        /// <summary>A file was locked between the check and the login: back to the menu, with the reason.</summary>
-        public static void LoginLocked(string file)
-        {
-            if (s_Instance == null || Saves.Current == null) return;
-            s_Instance.m_LoggingIn = false;
-            s_Instance.Block(Saves.Current, file, SaveFile.State.Locked);
         }
 
         /// <summary>Why the account was not opened: try again (locked), or go on with the backup or what is left (damaged).</summary>

@@ -186,12 +186,14 @@ namespace HexRevival
             return inv;
         }
 
+        /// <summary>How inventory.txt is read (Saves.SpecsOf, before the login).</summary>
+        internal static HexRevival.SaveFile.Spec FileSpec(string path) { return new HexRevival.SaveFile.Spec { Path = path, Valid = line => { int n; string[] p = line.Split(' '); return p.Length == 2 && int.TryParse(p[1], out n) && new ResourceId(p[0]).IsValid; }, MayBeEmpty = true }; }
+
         private static void LoadFile()
         {
-            if (!File.Exists(FilePath)) return;
             try
             {
-                foreach (string line in File.ReadAllLines(FilePath))
+                foreach (string line in HexRevival.SaveFile.Lines(FileSpec(FilePath)))
                 {
                     string[] p = line.Split(' ');
                     int n;
@@ -207,7 +209,7 @@ namespace HexRevival
             {
                 List<string> lines = new List<string>();
                 foreach (KeyValuePair<ResourceId, int> kv in s_Counts) lines.Add(kv.Key + " " + kv.Value);
-                File.WriteAllLines(FilePath, lines.ToArray());
+                HexRevival.SaveFile.WriteLines(FilePath, lines);
             }
             catch (Exception e) { Debug.LogError("[HexRevival] [Inventory] save: " + e); }
         }

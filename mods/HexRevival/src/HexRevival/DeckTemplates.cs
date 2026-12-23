@@ -22,6 +22,9 @@ namespace HexRevival
 
         private static string FilePath { get { return Saves.File("decktemplates.txt"); } }
 
+        /// <summary>How decktemplates.txt is read (Saves.SpecsOf, before the login).</summary>
+        internal static HexRevival.SaveFile.Spec FileSpec(string path) { return new HexRevival.SaveFile.Spec { Path = path, Valid = line => { ulong id; int bar = line.IndexOf('|'); return bar > 0 && ulong.TryParse(line.Substring(0, bar), out id); }, MayBeEmpty = true }; }
+
         private static Dictionary<ulong, ProfileDeckTemplate> All
         {
             get
@@ -32,16 +35,15 @@ namespace HexRevival
                 s_Templates = new Dictionary<ulong, ProfileDeckTemplate>();
                 try
                 {
-                    if (File.Exists(FilePath))
-                        foreach (string line in File.ReadAllLines(FilePath))
-                        {
-                            int bar = line.IndexOf('|');
-                            ulong id;
-                            ProfileDeckTemplate t;
-                            string error;
-                            if (bar > 0 && ulong.TryParse(line.Substring(0, bar), out id) && ProfileDeckTemplate.FromBase64(line.Substring(bar + 1), out t, out error))
-                                s_Templates[id] = t;
-                        }
+                    foreach (string line in SaveFile.Lines(FileSpec(FilePath)))
+                    {
+                        int bar = line.IndexOf('|');
+                        ulong id;
+                        ProfileDeckTemplate t;
+                        string error;
+                        if (bar > 0 && ulong.TryParse(line.Substring(0, bar), out id) && ProfileDeckTemplate.FromBase64(line.Substring(bar + 1), out t, out error))
+                            s_Templates[id] = t;
+                    }
                 }
                 catch (Exception e) { Debug.LogError("[HexRevival] [DeckTemplates] read: " + e); }
                 return s_Templates;
@@ -117,7 +119,7 @@ namespace HexRevival
             {
                 StringBuilder sb = new StringBuilder();
                 foreach (KeyValuePair<ulong, ProfileDeckTemplate> kv in All) sb.Append(kv.Key).Append('|').Append(kv.Value.ToBase64()).Append('\n');
-                File.WriteAllText(FilePath, sb.ToString());
+                SaveFile.Write(FilePath, sb.ToString());
             }
             catch (Exception e) { Debug.LogError("[HexRevival] [DeckTemplates] save: " + e); }
         }
