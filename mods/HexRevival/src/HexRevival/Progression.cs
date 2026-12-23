@@ -59,6 +59,19 @@ namespace HexRevival
             return level;
         }
 
+        /// <summary>XP missing for a champion's next level (LevelCap's levels included), 0 at the maximum level.</summary>
+        public static int XpToNextLevel(champion_bits c)
+        {
+            foreach (XpTable t in Singleton<TemplateManager>.Instance.XpTables.Values)
+            {
+                if (t == null) continue;
+                foreach (XpTableItem i in t.m_XpTable)
+                    if (i.m_Level == c.Level + 1) return Math.Max(1, i.m_LevelXpRequirement - c.CurrentXP);
+                break; // the game has a single table
+            }
+            return 0;
+        }
+
         /// <summary>
         /// Talent points per champion level gained: 1. Src.Video: KVC part 5, Vash's talent tree with 0 unspent points,
         /// 2 one-point talents at level 3 (30:45) and 3 at level 4 (38:19).

@@ -4,6 +4,7 @@ using Game.Client;
 using Game.Client.GameState;
 using Game.Shared.Campaign.Messages;
 using Game.Shared;
+using Game.Shared.Domain;
 using Reckoning.Game;
 using UnityEngine;
 
@@ -126,6 +127,8 @@ namespace HexRevival
             {
                 items.Add(new KeyValuePair<string, Action>(Loc.Get("cheat_gold"), () => AddMoney(1000, 0)));
                 items.Add(new KeyValuePair<string, Action>(Loc.Get("cheat_platinum"), () => AddMoney(0, 1000)));
+                if (OnCampaignMap())
+                    items.Add(new KeyValuePair<string, Action>(Loc.Get("cheat_level"), () => Say(LevelUp())));
                 if (State == EGameState.Dungeon)
                     items.Add(new KeyValuePair<string, Action>(Loc.Get("cheat_reveal"), RevealMap));
             }
@@ -162,6 +165,43 @@ namespace HexRevival
             Saves.SaveCurrent();
             M.m_GameClient.PlayerProfile.UpdateBalance((int)Saves.Current.Gold, (int)Saves.Current.Platinum);
             Say(Loc.Get("cheat_done"));
+        }
+
+        private static bool OnCampaignMap()
+        {
+            return State == EGameState.Dungeon || State == EGameState.CampaignDungeon || State == EGameState.Panorama;
+        }
+
+        /// <summary>
+        /// One level for the current champion (its owner when the AZ2 ship is the current one), for players who lost theirs:
+        /// the XP missing for its next level, as if earned in battle. All that a level brings follows from it, as after a
+        /// battle: the client computes the talent points, health and hand size from the level. No gold, card or account XP.
+        /// Returns the message to show.
+        /// </summary>
+        internal static string LevelUp()
+        {
+            PlayerProfile profile = M.m_GameClient.PlayerProfile;
+            PlayerChampion ch = profile.GetCurrentChampion();
+            if (ch != null && ch.IsSubChampion) ch = profile.GetPvEChampionById(ch.OwnerChampionId);
+            champion_bits c = ch != null ? Champions.Get(ch.Id) : null;
+            if (c == null) return Loc.Get("cheat_level_none");
+            int xp = Progression.XpToNextLevel(c);
+            if (xp == 0) return Loc.Get("cheat_level_max", c.Name, c.Level);
+            int gained;
+            Champions.AddXp(c.Id, xp, out gained);
+            ch.UpdateOnlyChampionBits(c);
+            RefreshHud();
+            Debug.Log("[HexRevival] [Cheats] " + c.Name + ": +" + xp + " XP, level " + c.Level);
+            return Loc.Get("cheat_level_done", c.Name, c.Level, Game.Shared.Talents.TalentManager.GetAvailableTalentPoints(c));
+        }
+
+        /// <summary>The map's champion panel (level, XP bar, health, talent points) as the game refreshes it after a reward.</summary>
+        private static void RefreshHud()
+        {
+            foreach (UICampaignZoneVMBase vm in FindObjectsOfType<UICampaignZoneVMBase>())
+                if (vm.m_CharacterHUD != null)
+                    vm.m_CharacterHUD.SetChampion(M.m_GameClient.PlayerProfile.GetCurrentChampion().Id,
+                        (HashSet<ResourceId>)HarmonyLib.AccessTools.Field(typeof(UICampaignZoneVMBase), "m_PassiveMercInvTemplateIds").GetValue(vm));
         }
 
         /// <summary>Reveals the whole campaign map, then reloads the map screen to show it.</summary>
