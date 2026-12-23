@@ -141,7 +141,7 @@ namespace HexRevival
             return next;
         }
 
-        private static string CommonPath { get { return Path.Combine(Path.Combine(LocalServer.Root, "HexRevivalSaves"), "decks_common.txt"); } }
+        internal static string CommonPath { get { return Path.Combine(Path.Combine(LocalServer.Root, "HexRevivalSaves"), "decks_common.txt"); } }
 
         /// <summary>Deck to use for matches started by the mod: the last one saved.</summary>
         public static UID LastDeck = UID.Invalid;
@@ -163,10 +163,8 @@ namespace HexRevival
             s_NextCommon = CommonBase;
             try
             {
-                if (File.Exists(CommonPath))
-                    foreach (StoredDeck d in Parse(File.ReadAllLines(CommonPath))) { d.Common = true; s_Decks[d.Id] = d; }
-                if (File.Exists(FilePath))
-                    foreach (StoredDeck d in Parse(File.ReadAllLines(FilePath))) s_Decks[d.Id] = d;
+                foreach (StoredDeck d in Parse(SaveFile.Lines(FileSpec(CommonPath)).ToArray())) { d.Common = true; s_Decks[d.Id] = d; }
+                foreach (StoredDeck d in Parse(SaveFile.Lines(FileSpec(FilePath)).ToArray())) s_Decks[d.Id] = d;
                 if (Saves.IsOnline) LoadOtherAccounts();
             }
             catch (Exception e) { Debug.LogError("[HexRevival] [Decks] read: " + e); }
@@ -1200,10 +1198,11 @@ namespace HexRevival
         {
             try
             {
-                File.WriteAllText(FilePath, Serialize(false));
-                File.WriteAllText(CommonPath, Serialize(true));
+                SaveFile.Write(FilePath, Serialize(false));
             }
             catch (Exception e) { Debug.LogError("[HexRevival] [Decks] save: " + e); }
+            try { SaveFile.Write(CommonPath, Serialize(true)); }
+            catch (Exception e) { Debug.LogError("[HexRevival] [Decks] save common: " + e); }
         }
 
         private static string Serialize(bool common)
@@ -1274,6 +1273,18 @@ namespace HexRevival
         private static ResourceId Rid(string s)
         {
             try { return new ResourceId(s); } catch { return ResourceId.Invalid; }
+        }
+
+        /// <summary>How decks.txt and decks_common.txt are read (Saves.SpecsOf, before the login).</summary>
+        internal static SaveFile.Spec FileSpec(string path) { return new SaveFile.Spec { Path = path, Valid = ValidLine, MayBeEmpty = true }; }
+
+        /// <summary>Only a deck's first line can be unreadable: Parse passes over the others it does not know.</summary>
+        private static bool ValidLine(string line)
+        {
+            if (!line.StartsWith("DECK|")) return true;
+            string[] p = line.Split('|');
+            ulong n;
+            return p.Length >= 9 && ulong.TryParse(p[1], out n) && ulong.TryParse(p[3], out n);
         }
 
         private static List<StoredDeck> Parse(string[] lines)

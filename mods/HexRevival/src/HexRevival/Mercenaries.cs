@@ -37,6 +37,12 @@ namespace HexRevival
         internal static IEnumerable<ulong> ChampionsWithParties() { return new List<ulong>(All.Keys); }
 
         // File: one line per champion: champId|merc item id:deck template id:upgrade;...
+        /// <summary>How parties.txt is read (Saves.SpecsOf, before the login).</summary>
+        internal static HexRevival.SaveFile.Spec PartiesSpec(string path) { return new HexRevival.SaveFile.Spec { Path = path, Valid = line => { ulong c; string[] p = line.Split('|'); return p.Length >= 2 && ulong.TryParse(p[0], out c); }, MayBeEmpty = true }; }
+
+        /// <summary>How merc_levels.txt is read (Saves.SpecsOf, before the login).</summary>
+        internal static HexRevival.SaveFile.Spec LevelsSpec(string path) { return new HexRevival.SaveFile.Spec { Path = path, Valid = line => { ResourceId id; int n; string[] p = line.Split('|'); return p.Length >= 3 && ResourceId.TryParse(p[0], out id) && int.TryParse(p[1], out n) && int.TryParse(p[2], out n); }, MayBeEmpty = true }; }
+
         private static Dictionary<ulong, CampSysGeneral.Party.ChampionParty> All
         {
             get
@@ -46,23 +52,22 @@ namespace HexRevival
                 s_Parties = new Dictionary<ulong, CampSysGeneral.Party.ChampionParty>();
                 try
                 {
-                    if (File.Exists(FilePath))
-                        foreach (string line in File.ReadAllLines(FilePath))
+                    foreach (string line in SaveFile.Lines(PartiesSpec(FilePath)))
+                    {
+                        string[] p = line.Split('|');
+                        ulong champ;
+                        if (p.Length < 2 || !ulong.TryParse(p[0], out champ)) continue;
+                        CampSysGeneral.Party.ChampionParty party = new CampSysGeneral.Party.ChampionParty { ChampionID = champ };
+                        foreach (string m in p[1].Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
                         {
-                            string[] p = line.Split('|');
-                            ulong champ;
-                            if (p.Length < 2 || !ulong.TryParse(p[0], out champ)) continue;
-                            CampSysGeneral.Party.ChampionParty party = new CampSysGeneral.Party.ChampionParty { ChampionID = champ };
-                            foreach (string m in p[1].Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
-                            {
-                                string[] f = m.Split(':');
-                                ulong deck; int up;
-                                if (f.Length < 3 || !ulong.TryParse(f[1], out deck)) continue;
-                                int.TryParse(f[2], out up);
-                                party.Members.Add(new CampSysGeneral.Party.ChampionParty.ChampionPartyMember { Mercenary = new ResourceId(f[0]), DeckTemplate = deck, Upgrade = up });
-                            }
-                            s_Parties[champ] = party;
+                            string[] f = m.Split(':');
+                            ulong deck; int up;
+                            if (f.Length < 3 || !ulong.TryParse(f[1], out deck)) continue;
+                            int.TryParse(f[2], out up);
+                            party.Members.Add(new CampSysGeneral.Party.ChampionParty.ChampionPartyMember { Mercenary = new ResourceId(f[0]), DeckTemplate = deck, Upgrade = up });
                         }
+                        s_Parties[champ] = party;
+                    }
                 }
                 catch (Exception e) { Debug.LogError("[HexRevival] [Mercenaries] read: " + e); }
                 return s_Parties;
@@ -384,15 +389,14 @@ namespace HexRevival
                 s_Levels = new Dictionary<ResourceId, Lvl>();
                 try
                 {
-                    if (File.Exists(LevelsPath))
-                        foreach (string line in File.ReadAllLines(LevelsPath))
-                        {
-                            string[] p = line.Split('|');
-                            ResourceId id;
-                            int lv, ch;
-                            if (p.Length < 3 || !ResourceId.TryParse(p[0], out id) || !int.TryParse(p[1], out lv) || !int.TryParse(p[2], out ch)) continue;
-                            s_Levels[id] = new Lvl { Level = Math.Max(1, lv), Challenges = Math.Max(0, ch) };
-                        }
+                    foreach (string line in SaveFile.Lines(LevelsSpec(LevelsPath)))
+                    {
+                        string[] p = line.Split('|');
+                        ResourceId id;
+                        int lv, ch;
+                        if (p.Length < 3 || !ResourceId.TryParse(p[0], out id) || !int.TryParse(p[1], out lv) || !int.TryParse(p[2], out ch)) continue;
+                        s_Levels[id] = new Lvl { Level = Math.Max(1, lv), Challenges = Math.Max(0, ch) };
+                    }
                 }
                 catch (Exception e) { Debug.LogError("[HexRevival] [Mercenaries] levels: " + e); }
                 return s_Levels;
@@ -405,7 +409,7 @@ namespace HexRevival
             {
                 StringBuilder sb = new StringBuilder();
                 foreach (KeyValuePair<ResourceId, Lvl> kv in Levels) sb.Append(kv.Key).Append('|').Append(kv.Value.Level).Append('|').Append(kv.Value.Challenges).Append('\n');
-                File.WriteAllText(LevelsPath, sb.ToString());
+                SaveFile.Write(LevelsPath, sb.ToString());
             }
             catch (Exception e) { Debug.LogError("[HexRevival] [Mercenaries] save levels: " + e); }
         }
@@ -619,7 +623,7 @@ namespace HexRevival
                         sb.Append(m.Mercenary).Append(':').Append(m.DeckTemplate).Append(':').Append(m.Upgrade).Append(';');
                     sb.Append('\n');
                 }
-                File.WriteAllText(FilePath, sb.ToString());
+                SaveFile.Write(FilePath, sb.ToString());
             }
             catch (Exception e) { Debug.LogError("[HexRevival] [Mercenaries] save: " + e); }
         }

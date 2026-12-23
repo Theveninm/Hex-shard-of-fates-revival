@@ -1126,15 +1126,13 @@ namespace HexRevival
             s_States = new Dictionary<ulong, CampState>();
             try
             {
-                if (!File.Exists(FilePath)) return;
-                foreach (string line in File.ReadAllLines(FilePath))
+                foreach (string line in SaveFile.Lines(FileSpec(FilePath)))
                 {
                     string[] p = line.Split('|');
-                    if (p.Length < 7) continue;
-                    ulong campId;
-                    if (!ulong.TryParse(p[0], out campId)) { Debug.LogError("[HexRevival] [Campaign] unreadable line skipped: " + line); continue; }
+                    ulong campId = ulong.Parse(p[0]);
                     Zone z = ZoneOf(campId) ?? AZ1;
                     CampState st = new CampState { Z = z, ChampId = campId - z.Base, Started = p[1] == "1", LastNode = p[2] };
+                    if (s_States.ContainsKey(st.CampId)) continue;   // the backup's version of a campaign that was read
                     st.Completed.UnionWith(SplitList(p[3]));
                     st.Visible.UnionWith(SplitList(p[4]));
                     st.VisitedNodes.AddRange(SplitList(p[5]));
@@ -1144,6 +1142,16 @@ namespace HexRevival
                 }
             }
             catch (Exception e) { Debug.LogError("[HexRevival] [Campaign] load: " + e); }
+        }
+
+        /// <summary>How campaign.txt is read (Saves.SpecsOf, before the login).</summary>
+        internal static HexRevival.SaveFile.Spec FileSpec(string path) { return new HexRevival.SaveFile.Spec { Path = path, Valid = ValidLine, Merge = true }; }
+
+        private static bool ValidLine(string line)
+        {
+            string[] p = line.Split('|');
+            ulong campId;
+            return p.Length >= 7 && ulong.TryParse(p[0], out campId);
         }
 
         private static string[] SplitList(string s) { return s.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries); }
@@ -1158,7 +1166,7 @@ namespace HexRevival
                         string.Join(",", new List<string>(st.Completed).ToArray()), string.Join(",", new List<string>(st.Visible).ToArray()),
                         string.Join(",", st.VisitedNodes.ToArray()), string.Join(",", st.VisitedPaths.ToArray()),
                         string.Join(",", new List<string>(st.HausReady).ToArray()) }));
-                File.WriteAllLines(FilePath, lines.ToArray());
+                SaveFile.WriteLines(FilePath, lines);
             }
             catch (Exception e) { Debug.LogError("[HexRevival] [Campaign] save: " + e); }
         }
