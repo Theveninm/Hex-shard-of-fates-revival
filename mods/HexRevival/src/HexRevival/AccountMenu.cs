@@ -13,9 +13,16 @@ namespace HexRevival
     /// </summary>
     public class AccountMenu : MonoBehaviour
     {
-        private enum Screen { List, Create, Online, Delete }
+        private enum Screen { List, Create, Online, Delete, Problem }
         /// <summary>The account the Delete screen asks about.</summary>
         private Saves.Info m_ToDelete;
+
+        // The Problem screen: the account that was not opened, its file and what is wrong with it.
+        private Saves.Info m_Blocked;
+        private string m_ProblemFile;
+        private SaveFile.State m_Problem;
+        /// <summary>Damaged files the player chose to go on with.</summary>
+        private readonly HashSet<string> m_Accepted = new HashSet<string>();
 
         private Screen m_Screen = Screen.List;
         private List<Saves.Info> m_Saves;
@@ -141,6 +148,11 @@ namespace HexRevival
         /// <summary>Logs in with the chosen account (the game's own login, answered locally).</summary>
         private void Play(Saves.Info save)
         {
+            if (!CanOpen(save)) return;
+            save = Saves.Reread(save);
+            if (save.Unreadable) { Block(save, "account.txt", SaveFile.State.Locked); return; }
+            m_Accepted.Clear();
+            m_Screen = Screen.List;
             Saves.Select(save);
             UILoginDialogViewModel login = FindObjectOfType<UILoginDialogViewModel>();
             if (login == null) return;
@@ -148,6 +160,75 @@ namespace HexRevival
             m_LoginRequestedAt = Time.realtimeSinceStartup;
             BlockGameUi(false);
             login.LoginToGame();
+        }
+
+        /// <summary>
+        /// Checks the account's files before anything is loaded or written. A locked file: not opened (michel, 2026-12-23: the
+        /// game went on without it, then saved over it). A damaged one: the player chooses first.
+        /// </summary>
+        private bool CanOpen(Saves.Info save)
+        {
+            string locked = SaveFile.FirstLocked(Saves.FilesOf(save));
+            if (locked != null) { Block(save, locked, SaveFile.State.Locked); return false; }
+            string dir = Saves.FolderOf(save);
+            return Whole(save, System.IO.Path.Combine(dir, "champions.txt"), Champions.ValidLine)
+                && Whole(save, System.IO.Path.Combine(dir, "campaign.txt"), Campaign.ValidLine);
+        }
+
+        private bool Whole(Saves.Info save, string path, System.Func<string, bool> valid)
+        {
+            SaveFile.State state = SaveFile.Inspect(path, valid);
+            if (state == SaveFile.State.Ok || state != SaveFile.State.Locked && m_Accepted.Contains(path)) return true;
+            Block(save, path, state);
+            return false;
+        }
+
+        private void Block(Saves.Info save, string path, SaveFile.State state)
+        {
+            m_Blocked = save;
+            m_ProblemFile = path;
+            m_Problem = state;
+            m_Screen = Screen.Problem;
+            Debug.LogWarning("[HexRevival] [Saves] account " + save.Name + " not opened: " + System.IO.Path.GetFileName(path) + " " + state);
+        }
+
+        /// <summary>A file was locked between the check and the login: back to the menu, with the reason.</summary>
+        public static void LoginLocked(string file)
+        {
+            if (s_Instance == null || Saves.Current == null) return;
+            s_Instance.m_LoggingIn = false;
+            s_Instance.Block(Saves.Current, file, SaveFile.State.Locked);
+        }
+
+        /// <summary>Why the account was not opened: try again (locked), or go on with the backup or what is left (damaged).</summary>
+        private void DrawProblem(Rect area)
+        {
+            float S = GameSkin.Scale;
+            if (m_Blocked == null) { m_Screen = Screen.List; return; }
+            string file = System.IO.Path.GetFileName(m_ProblemFile);
+            bool locked = m_Problem == SaveFile.State.Locked, backup = m_Problem == SaveFile.State.Restorable;
+            string text = locked ? Loc.Get("save_locked", file)
+                : backup ? Loc.Get("save_restorable", file, SaveFile.BackupDate(m_ProblemFile).ToString("g", System.Globalization.CultureInfo.CurrentCulture))
+                : Loc.Get("save_damaged", file);
+            GameSkin.Label(new Rect(area.x, area.y + 20 * S, area.width, 40 * S), m_Blocked.Name, GameSkin.Style("title", 20, GameSkin.Gold, TextAnchor.UpperCenter));
+            GameSkin.Label(new Rect(area.x, area.y + 70 * S, area.width, 200 * S), text, GameSkin.Style("body", 18, GameSkin.Text, TextAnchor.UpperCenter, true));
+            GameSkin.Label(new Rect(area.x, area.y + 290 * S, area.width, 100 * S), Loc.Get(locked ? "save_untouched" : "save_kept"),
+                GameSkin.Style("body", 14, GameSkin.Muted, TextAnchor.UpperCenter, true));
+            float by = area.yMax - 56 * S;
+            if (GameSkin.RedButton(new Rect(area.x, by, 180 * S, 52 * S), Loc.Get("back")))
+            {
+                m_Blocked = null;
+                m_Accepted.Clear();
+                m_Saves = Saves.List();
+                m_Screen = Screen.List;
+                return;
+            }
+            Rect go = new Rect(area.xMax - 320 * S, by, 320 * S, 52 * S);
+            if (GameSkin.GreenButton(go, Loc.Get(locked ? "save_retry" : backup ? "save_restore" : "save_continue")))
+            {
+                if (!locked) m_Accepted.Add(m_ProblemFile);
+                Play(m_Blocked);
+            }
         }
 
         private void OnGUI()
@@ -167,7 +248,7 @@ namespace HexRevival
                 GUI.DrawTexture(win, GameSkin.Solid(new Color(0.06f, 0.07f, 0.1f, 0.97f)));
             Rect title = new Rect(win.center.x - 240 * S, win.y - 22 * S, 480 * S, 64 * S);
             GameSkin.Sprite(title, "A_Frames", "Frame_Title_Bar");
-            string key = m_Screen == Screen.List ? "play_title" : m_Screen == Screen.Create ? "new_account_title" : m_Screen == Screen.Delete ? "delete_account_title" : "online_mode";
+            string key = m_Screen == Screen.List ? "play_title" : m_Screen == Screen.Create ? "new_account_title" : m_Screen == Screen.Delete ? "delete_account_title" : m_Screen == Screen.Problem ? "save_problem_title" : "online_mode";
             GameSkin.Label(title, Loc.Get(key), GameSkin.Style("title", 28, GameSkin.Gold, TextAnchor.MiddleCenter));
 
             Rect inner = new Rect(win.x + 40 * S, win.y + 64 * S, win.width - 80 * S, win.height - 100 * S);
@@ -183,6 +264,7 @@ namespace HexRevival
                 }
                 case Screen.Create: DrawCreate(inner); break;
                 case Screen.Delete: DrawDelete(inner); break;
+                case Screen.Problem: DrawProblem(inner); break;
                 default: DrawOnline(inner); break;
             }
         }
@@ -259,7 +341,6 @@ namespace HexRevival
             if (GameSkin.RedButton(new Rect(area.x, by, 180 * S, 52 * S), Loc.Get("back"))) m_Screen = Screen.List;
             if ((GameSkin.GreenButton(new Rect(area.xMax - 260 * S, by, 260 * S, 52 * S), Loc.Get("online_join")) || ProfileForm.SubmitPressed()) && m_Profile.Save())
             {
-                m_Screen = Screen.List;
                 Play(Saves.Online);
             }
         }

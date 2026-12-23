@@ -134,8 +134,8 @@ copy the content of the `mod` folder into the game folder yourself, then start t
 Use `HexRevival.exe` every time you want to play (it only reinstalls when a new version is needed).
 
 Your accounts (decks, champions, collection, campaign progress) are stored in the game folder, one
-folder per account in `HexRevivalSaves`. `champions.txt` and `campaign.txt` each have a backup (`.bak`), used by itself
-if the file cannot be read; the unreadable file is kept as `.damaged-<date>`.
+folder per account in `HexRevivalSaves`. `champions.txt` and `campaign.txt` each have a backup (`.bak`), which the game offers
+to use if the file is damaged; the damaged file is kept as `.damaged-<date>`.
 
 **Uninstall**: run `HexRevival-Uninstall.exe` (in the archive, next to `HexRevival.exe`). It removes every version of
 the mod (HEX Revival and HEX Offline) and puts the game folder back as the game ships it; it asks whether to delete your

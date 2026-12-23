@@ -20,6 +20,8 @@ namespace HexRevival
             public string Name;
             /// <summary>Folder outside the account list (quest simulation), null for accounts.</summary>
             public string Folder;
+            /// <summary>account.txt could not be read: the account is listed, and read again before it is opened (Reread).</summary>
+            public bool Unreadable;
             public bool UnlockAll;
             public long Gold;
             public long Platinum;
@@ -205,6 +207,25 @@ namespace HexRevival
             return Create(CheckName(name) == null ? name : "Offline", true);
         }
 
+        /// <summary>
+        /// The files that must open before this account is played: all of its own, and the ones every account shares. The game
+        /// would count a locked one as empty and save over it.
+        /// </summary>
+        public static List<string> FilesOf(Info i)
+        {
+            List<string> res = new List<string>();
+            string dir = FolderOf(i);
+            if (Directory.Exists(dir))
+                foreach (string f in Directory.GetFiles(dir))
+                    if ((f.EndsWith(".txt") || f.EndsWith(".json")) && !res.Contains(f)) res.Add(f);
+            foreach (string f in new[] { "decks_common.txt", "decks_common_ai.json", "deck_ids.txt", "ai_defaults.json", "siege_world.json" })
+                res.Add(Path.Combine(RootDir, f));
+            return res;
+        }
+
+        /// <summary>The account as its file says now (the list may date from when the file was locked).</summary>
+        public static Info Reread(Info i) { return i.Folder != null ? Online : Read(i.Name) ?? i; }
+
         /// <summary>Selects the save used by the next login.</summary>
         public static void Select(Info save)
         {
@@ -297,7 +318,8 @@ namespace HexRevival
                     else if (k == "claims") i.Claims.UnionWith(v.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
                 }
             }
-            catch (Exception e) { Debug.LogError("[HexRevival] [Saves] read " + name + ": " + e.Message); return null; }
+            // Listed all the same: an account whose file was locked looked deleted.
+            catch (Exception e) { Debug.LogError("[HexRevival] [Saves] read " + name + ": " + e.Message); return new Info { Name = name, Unreadable = true }; }
             return i;
         }
 

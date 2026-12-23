@@ -64,6 +64,8 @@ namespace HexRevival
                 Debug.LogError("[HexRevival] PlayerProfile_Login failed: " + e);
                 error = "OFFLINE_ERROR";
                 RaiseLoginResponse(self, false, "OFFLINE_ERROR");
+                SaveLockedException locked = e as SaveLockedException;
+                if (locked != null) AccountMenu.LoginLocked(locked.File);
                 return false;
             }
         }

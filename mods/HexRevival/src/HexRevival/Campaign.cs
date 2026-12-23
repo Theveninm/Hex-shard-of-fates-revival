@@ -1129,8 +1129,8 @@ namespace HexRevival
                 SaveFile.Load(FilePath, line =>
                 {
                     string[] p = line.Split('|');
-                    ulong campId;
-                    if (p.Length < 7 || !ulong.TryParse(p[0], out campId)) return false;
+                    if (!ValidLine(line)) return false;
+                    ulong campId = ulong.Parse(p[0]);
                     Zone z = ZoneOf(campId) ?? AZ1;
                     CampState st = new CampState { Z = z, ChampId = campId - z.Base, Started = p[1] == "1", LastNode = p[2] };
                     if (s_States.ContainsKey(st.CampId)) return true;   // the backup's version of a campaign that was read
@@ -1143,7 +1143,16 @@ namespace HexRevival
                     return true;
                 });
             }
+            catch (SaveLockedException) { s_States = null; throw; }   // the login fails (Patches): never play on without it
             catch (Exception e) { Debug.LogError("[HexRevival] [Campaign] load: " + e); }
+        }
+
+        /// <summary>Whether a line of campaign.txt can be read (AccountMenu, before the login).</summary>
+        internal static bool ValidLine(string line)
+        {
+            string[] p = line.Split('|');
+            ulong campId;
+            return p.Length >= 7 && ulong.TryParse(p[0], out campId);
         }
 
         private static string[] SplitList(string s) { return s.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries); }

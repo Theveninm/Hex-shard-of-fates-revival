@@ -6,93 +6,151 @@ using System.Threading;
 
 namespace HexRevival
 {
+    /// <summary>A save file another program holds: it is whole, so nothing may be loaded in its place, nor written over it.</summary>
+    public class SaveLockedException : IOException
+    {
+        public readonly string File;
+        public SaveLockedException(string path, string why) : base(path + " cannot be opened: " + why) { File = Path.GetFileName(path); }
+    }
+
     /// <summary>
     /// A save file of one record per line that is never lost to a failed read (RomoSJR, 2026-12-23: campaigns gone at
     /// login). A file that could not be read used to count as empty, and the next save wrote over it. Now:
-    /// - the last version that was read whole is kept as "name.bak", and fills in for what cannot be read;
-    /// - a file that could not be read whole is renamed "name.damaged-date" before a new one takes its place. If it cannot
-    ///   be renamed (locked), nothing is written;
+    /// - locked (another program holds it): the account is not opened, the player is told (AccountMenu; michel, 2026-12-23:
+    ///   never play on from older data);
+    /// - damaged: the player is asked first. The last version read whole, kept as "name.bak", fills in for what cannot be
+    ///   read, and the damaged file is renamed "name.damaged-date" before a new one takes its place;
     /// - a new version is written to "name.tmp" first, so a crash while saving leaves a whole file.
     /// </summary>
     public static class SaveFile
     {
-        public enum Result { Ok, Restored, Damaged }
+        /// <summary>Restorable: damaged or missing, with a usable backup. Damaged: without one.</summary>
+        public enum State { Ok, Locked, Restorable, Damaged }
 
         private const int Tries = 5, WaitMs = 50;   // a file held for a moment by another program (antivirus, cloud backup)
         private const string EmptyMark = "# empty";   // written when there is no record: a file without any text is a damaged one
 
         private static readonly HashSet<string> s_Damaged = new HashSet<string>();
+        private static readonly HashSet<string> s_NotLoaded = new HashSet<string>();   // locked when it was to be loaded
+
+        /// <summary>The first of these files that cannot be opened to read and save, null if all can (a missing file is fine).</summary>
+        public static string FirstLocked(IEnumerable<string> paths)
+        {
+            foreach (string path in paths)
+            {
+                if (!File.Exists(path)) continue;
+                try { Retry(() => { using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.Read)) { } }); }
+                catch (Exception e) { Log(path + " cannot be opened: " + e.Message); return path; }
+            }
+            return null;
+        }
+
+        /// <summary>What Load would find, changing nothing. valid: whether a line can be read.</summary>
+        public static State Inspect(string path, Func<string, bool> valid)
+        {
+            string bak = path + ".bak";
+            bool any;
+            try
+            {
+                if (File.Exists(path)) { if (Read(path, valid, out any)) return State.Ok; }
+                else if (File.Exists(path + ".tmp") || !File.Exists(bak)) return State.Ok;   // finished by Load, or a new save
+                if (!File.Exists(bak)) return State.Damaged;
+                Read(bak, valid, out any);
+                return any ? State.Restorable : State.Damaged;
+            }
+            catch (SaveLockedException) { return State.Locked; }
+        }
+
+        /// <summary>When the version kept in the backup was saved.</summary>
+        public static DateTime BackupDate(string path) { return File.GetLastWriteTime(path + ".bak"); }
 
         /// <summary>
         /// Gives each line to take, which keeps the record and returns true, or returns false (or throws) if it cannot be
         /// read. When the file is damaged or missing, the lines of its backup are given after its own: take must then
-        /// keep the record it already has. Restored: the backup was used. Damaged: something was unreadable and there is no backup.
+        /// keep the record it already has. Throws SaveLockedException if the file is locked; it is not written until loaded.
         /// </summary>
-        public static Result Load(string path, Func<string, bool> take)
+        public static State Load(string path, Func<string, bool> take)
         {
             s_Damaged.Remove(path);
+            s_NotLoaded.Add(path);
             string bak = path + ".bak", tmp = path + ".tmp";
             // Stopped between the two last steps of Write: the new version is whole, only its name is missing.
             if (!File.Exists(path) && File.Exists(tmp))
-                try { File.Move(tmp, path); } catch (Exception e) { Log("rename " + tmp + ": " + e.Message); }
+            {
+                try { Retry(() => File.Move(tmp, path)); }
+                catch (Exception e) { throw new SaveLockedException(tmp, e.Message); }
+            }
 
+            State state = State.Ok;
             bool exists = File.Exists(path), any;
-            if (!exists && !File.Exists(bak)) return Result.Ok;   // a new save
             if (exists && Read(path, take, out any))
             {
                 if (any)
                     try { File.Copy(path, bak, true); } catch (Exception e) { Log("backup of " + path + ": " + e.Message); }
-                return Result.Ok;
             }
-            // Without any text and without a backup, there is nothing to bring back (or to keep aside): a new save too.
-            if (exists && !File.Exists(bak) && new FileInfo(path).Length == 0) return Result.Ok;
-            if (exists) s_Damaged.Add(path);
-            if (File.Exists(bak))
+            else if (exists || File.Exists(bak))
             {
-                Read(bak, take, out any);
-                Log(path + (exists ? " could not be read whole" : " is missing") + ": completed from its backup");
-                if (any) return Result.Restored;
+                any = false;
+                if (File.Exists(bak)) Read(bak, take, out any);
+                state = any ? State.Restorable : State.Damaged;
+                if (exists) s_Damaged.Add(path);
+                Log(path + (exists ? " is damaged" : " is missing") + (any ? ": completed from its backup" : ", without a usable backup"));
             }
-            Log(path + " could not be read whole, and has no usable backup");
-            return Result.Damaged;
+            s_NotLoaded.Remove(path);
+            return state;
         }
 
-        /// <summary>Replaces the file. Throws, leaving the file as it was, if that cannot be done safely.</summary>
+        /// <summary>Replaces the file. If that cannot be done safely, tells the player and throws, leaving the file as it was.</summary>
         public static void Write(string path, string text)
         {
+            if (s_NotLoaded.Contains(path)) throw new SaveLockedException(path, "not loaded, so not saved either");
             if (text.Length == 0) text = EmptyMark + "\n";
-            if (s_Damaged.Contains(path))
+            try
             {
-                if (File.Exists(path))
+                if (s_Damaged.Contains(path))
                 {
-                    string aside = path + ".damaged-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
-                    File.Move(path, aside);
-                    Log(path + " kept as " + aside);
+                    if (File.Exists(path))
+                    {
+                        string aside = path + ".damaged-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
+                        Retry(() => File.Move(path, aside));
+                        Log(path + " kept as " + aside);
+                    }
+                    s_Damaged.Remove(path);
                 }
-                s_Damaged.Remove(path);
+                string tmp = path + ".tmp";
+                byte[] data = new UTF8Encoding(false).GetBytes(text);
+                Retry(() =>
+                {
+                    using (FileStream f = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None, 4096, FileOptions.WriteThrough))
+                        f.Write(data, 0, data.Length);
+                });
+                Retry(() => { if (File.Exists(path)) File.Delete(path); });
+                Retry(() => File.Move(tmp, path));
             }
-            string tmp = path + ".tmp";
-            byte[] data = new UTF8Encoding(false).GetBytes(text);
-            using (FileStream f = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None, 4096, FileOptions.WriteThrough))
-                f.Write(data, 0, data.Length);
-            if (File.Exists(path)) File.Delete(path);
-            File.Move(tmp, path);
+            catch (Exception)
+            {
+                Notices.Show(Loc.Get("save_failed", Path.GetFileName(path)));
+                throw;
+            }
         }
 
-        /// <summary>True if the whole file was read. any: at least one record was kept.</summary>
+        private static void Retry(Action action)
+        {
+            for (int i = 1; ; i++)
+            {
+                try { action(); return; }
+                catch (Exception) { if (i == Tries) throw; }
+                Thread.Sleep(WaitMs);
+            }
+        }
+
+        /// <summary>True if the whole file was read. any: at least one record was kept. Throws SaveLockedException.</summary>
         private static bool Read(string path, Func<string, bool> take, out bool any)
         {
             any = false;
             string[] lines = null;
-            for (int i = 1; lines == null; i++)
-            {
-                try { lines = File.ReadAllLines(path); }
-                catch (Exception e)
-                {
-                    if (i == Tries) { Log("read " + path + ": " + e.Message); return false; }
-                    Thread.Sleep(WaitMs);
-                }
-            }
+            try { Retry(() => { lines = File.ReadAllLines(path); }); }
+            catch (Exception e) { throw new SaveLockedException(path, e.Message); }
             bool whole = true, text = false;
             foreach (string line in lines)
             {

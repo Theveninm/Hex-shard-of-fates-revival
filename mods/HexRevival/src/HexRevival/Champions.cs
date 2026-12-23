@@ -26,14 +26,13 @@ namespace HexRevival
         {
             s_ReckId = reckId;
             s_Champions.Clear();
-            SaveFile.Result read = SaveFile.Load(FilePath, line =>
+            SaveFile.Load(FilePath, line =>
             {
                 champion_bits c = ParseLine(line);
                 if (c == null) return false;
                 if (Find(c.Id) == null) s_Champions.Add(c);
                 return true;
             });
-            if (read != SaveFile.Result.Ok) Notices.Show(Loc.Get(read == SaveFile.Result.Restored ? "save_restored" : "save_damaged"));
             foreach (champion_bits c in s_Champions) c.LastCampaignID = Campaign.HasSave(c.Id) ? c.Id : 0UL;
             if (s_Champions.Count == 0)
             {
@@ -79,6 +78,9 @@ namespace HexRevival
             catch (Exception e) { Debug.LogError("[HexRevival] [Champions] read " + path + ": " + e); }
             return res;
         }
+
+        /// <summary>Whether a line of champions.txt can be read (AccountMenu, before the login).</summary>
+        internal static bool ValidLine(string line) { return ParseLine(line) != null; }
 
         /// <summary>The champion on a line of champions.txt: null if it is cut short, an exception if a value is unreadable.</summary>
         private static champion_bits ParseLine(string line)
