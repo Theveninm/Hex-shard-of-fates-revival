@@ -295,6 +295,8 @@ game names. The dev command `loot check` lists the reward names that match nothi
 
 Champion levels follow the game's XP table (Game): level 2 at 1,000 XP … 15 at 110,000.
 Talent points per level: 1 (PLACEHOLDER).
+The cheat menu's "+1 champion level" (campaign map, for players who lost their champions) gives the
+XP missing for the next level, up to the maximum; talent points, health and hand size follow as after a battle.
 
 **Beyond the original, account options off by default** (Settings, Account tab; TalekithOP 2026-11-24):
 - "Champion levels up to 20": levels 16 to 20 at 20,000 XP each (130,000 … 210,000; PLACEHOLDER, his suggestion).

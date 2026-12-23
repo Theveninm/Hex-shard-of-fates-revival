@@ -21,6 +21,7 @@ namespace HexRevival
     ///   cheat give &lt;j|ia&gt; &lt;card name&gt;   puts the card in the hand
     ///   cheat res &lt;j|ia&gt; &lt;n&gt;               +n resources (total, current, thresholds of every color)
     ///   cheat health &lt;j|ia&gt; &lt;n&gt;            sets the champion's health
+    ///   cheat level                         the cheat menu's "+1 champion level"
     /// </summary>
     public static class Cheats
     {
@@ -36,6 +37,8 @@ namespace HexRevival
             if (parts.Length < 2)
                 return "usage: cheat find|give|res ...";
             string sub = parts[1].ToLower();
+            if (sub == "level")
+                return CheatMenu.LevelUp();
             if (sub == "find")
                 return Find(string.Join(" ", parts, 2, parts.Length - 2));
             if (sub == "text")
