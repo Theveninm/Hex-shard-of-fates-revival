@@ -316,6 +316,18 @@ namespace HexRevival
             apply("DeckValidator.RunValidation (ownership)", () =>
                 harmony.Patch(AccessTools.Method(typeof(Game.Shared.Mechanics.DeckValidator), "RunValidation"), postfix: new HarmonyMethod(typeof(Hooks), "DeckValidator_Ownership")));
 
+            // Unlimited cards (Mystic Squirrel) are not held to the PvE champions' rarity restrictions (CardFixes).
+            apply("ChampionDeckRestriction.GetMaxCardOfTemplate (Unlimited)", () =>
+                harmony.Patch(AccessTools.Method(typeof(Reckoning.Game.ChampionDeckRestriction), "GetMaxCardOfTemplate"), postfix: new HarmonyMethod(typeof(Hooks), "DeckRestriction_Unlimited")));
+
+            // The AI casts harmful keywords (Mesmerize) on the opposing side (AiKeywords).
+            apply("AIAbilityManager.PermamentKeywordBuff", () => harmony.Patch(AccessTools.Method(typeof(Game.Shared.AI.AIAbilityManager), "PermamentKeywordBuff"), prefix: new HarmonyMethod(typeof(Hooks), "AI_KeywordBuff")));
+            apply("AICardEvaluator.IsPositive", () => harmony.Patch(AccessTools.Method(typeof(Game.Shared.AI.AICardEvaluator), "IsPositive"), postfix: new HarmonyMethod(typeof(Hooks), "AI_IsPositive")));
+
+            // Dungeons: battle effects that last until the end of the dungeon (DungeonLong).
+            apply("AuthoritativeSessionBase.CheckStartGame (until end of dungeon)", () =>
+                harmony.Patch(AccessTools.Method(typeof(AuthoritativeSessionBase), "CheckStartGame"), postfix: new HarmonyMethod(typeof(Hooks), "Session_CheckStartGame")));
+
             // Battle: the developer ability the game gives every human player at the start of a battle when
             // GameConfig.ConnDevMode is on (Session.RunScenarioSetup), which the mod turns on for its local engine:
             // "You can see the cards in each opposing champion's hand". Not given.
@@ -823,12 +835,35 @@ namespace HexRevival
 
         private static readonly ResourceId s_DevSeeHandAbility = new ResourceId("9642c879-a112-adae-1c2c-66aa9fcc63dc");
 
-        public static void Session_PartyMembers(Game.Shared.Domain.champion_bits championBits, ref List<ResourceId> partyMembers, Game.Shared.Player player)
+        public static void DeckRestriction_Unlimited(Reckoning.Game.CardTemplate card, ref int __result) { HexRevival.CardFixes.UnlimitedMax(card, ref __result); }
+
+        public static bool AI_KeywordBuff(Game.Shared.AI.AIFunctions ___m_Functions, ResourceId __0, Game.Shared.CardRepresentation __1, Game.Shared.AI.AIState __2, ref Game.Shared.AI.Thunk __result)
+        {
+            try { return HexRevival.AiKeywords.KeywordBuff(___m_Functions, __0, __1, __2, ref __result); }
+            catch (Exception e) { UnityEngine.Debug.LogWarning("[HexRevival] AI keywords: " + e.Message); return true; }
+        }
+
+        public static void AI_IsPositive(Game.Shared.AI.AIFunctions ___m_Functions, ResourceId __0, ref bool __result)
+        {
+            try { HexRevival.AiKeywords.IsPositive(___m_Functions, __0, ref __result); }
+            catch (Exception e) { UnityEngine.Debug.LogWarning("[HexRevival] AI keywords: " + e.Message); }
+        }
+
+        public static void Session_CheckStartGame(AuthoritativeSessionBase __instance)
+        {
+            try { HexRevival.DungeonLong.OnCheckStartGame(__instance); }
+            catch (Exception e) { UnityEngine.Debug.LogError("[HexRevival] [Dungeons] until end of dungeon: " + e); }
+        }
+
+        /// <summary>What the campaign server told the session of the champion: the dungeon run's data and the party.</summary>
+        public static void Session_PartyMembers(Game.Shared.Domain.champion_bits championBits, ref Dictionary<string, int> dungeonIntTacData, ref List<ResourceId> partyMembers, Game.Shared.Player player)
         {
             try
             {
-                if (partyMembers != null || championBits == null || player == null || player.IsAI()) return;
+                if (championBits == null || player == null || player.IsAI()) return;
                 if (HexRevival.Campaign.BattleChampion == 0 || HexRevival.Campaign.BattleChampion != championBits.Id) return;
+                if (dungeonIntTacData == null) dungeonIntTacData = HexRevival.Dungeons.BattleData();
+                if (partyMembers != null) return;
                 partyMembers = HexRevival.Mercenaries.PartyTemplateIds(championBits.Id, HexRevival.Campaign.LastBattleMerc);
                 if (partyMembers != null) UnityEngine.Debug.Log("[HexRevival] [Mercenaries] party passives of " + partyMembers.Count + " member(s)");
             }

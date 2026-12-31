@@ -285,9 +285,8 @@ namespace HexRevival
             // The Kraken (Node 19; Blue Sparrow / Renner): Portsmeare's mind-controlled villagers, the sail through the
             // storm to the sea hags' island, Queen Magaidh, Captain Bellamy's ghost ship, then the Kraken ("Kraken's Gold"
             // battles). The Town Square's library / armory bonus and the Algae Cave's cost -1 last for the dungeon (see
-            // Effects). Not reproduced: the Dark Chamber's +1 charge; the sea hags' curses and the tentacles' stolen cards
-            // belong to the battles themselves ("Curse Dungeon Explanation", "Kraken's Tentacle First Appearance" are
-            // in-battle conversations).
+            // Effects). The sea hags' curses and the cards the tentacles void in the battles last until the end of the dungeon
+            // (see DungeonLong).
             const string kr = "Kraken - ";
             s_Defs.Add(new Def { Key = "kraken", Id = "6b73c598-3b92-46ea-bd57-62ca564b2e57", Name = "The Kraken", Folder = "kraken", Zone = "AZ2", AZ1Node = "Node019", Start = "Node000" }
                 .Add("Node000", Talk(kr + "Start"))
@@ -1331,6 +1330,62 @@ namespace HexRevival
         private class Battle { public Run Run; public string Room; public Step Step; public string Reward, Success, Enc, Merc; }
         private static Battle s_Battle;
 
+        /// <summary>The run of the battle in progress, null outside a dungeon battle.</summary>
+        private static Run BattleRun() { Battle b = s_Battle; return b != null && Campaign.BattleChampion == b.Run.Champ ? b.Run : null; }
+
+        /// <summary>
+        /// The run as the campaign server described it to the session (InstantiateChampionCard's dungeonIntTacData): a champion
+        /// with this data "is in a dungeon" for the cards' conditions (Corinth the Iconoclast's party passive), and the
+        /// dungeon talents read it (War Path: +1 health per win...). Null outside a dungeon battle.
+        /// </summary>
+        public static Dictionary<string, int> BattleData()
+        {
+            Run r = BattleRun();
+            if (r == null) return null;
+            string v;
+            int wins, inRow = 0;
+            r.Vars.TryGetValue("wins", out v);
+            int.TryParse(v, out wins);
+            // Defeats in a row on this same encounter ("room:count").
+            if (r.Vars.TryGetValue("lostat", out v) && v.StartsWith(s_Battle.Room + ":")) int.TryParse(v.Substring(s_Battle.Room.Length + 1), out inRow);
+            return new Dictionary<string, int>
+            {
+                { "DungeonWins", wins }, { "DungeonLosses", Losses(r) }, { "DungeonConseqLosses", inRow },
+                { "DungeonLives", Math.Max(1, Lives(r.Champ) - Losses(r)) },
+            };
+        }
+
+        /// <summary>
+        /// Run variable of the "until end of dungeon" effects for whoever plays the battle in progress: the game keys them by
+        /// champion (a mercenary has its own deck, hence its own list). Null when there is none to keep: outside a dungeon, or
+        /// when the scene gives the player its own deck.
+        /// </summary>
+        private static string LongKey()
+        {
+            Battle b = s_Battle;
+            if (BattleRun() == null) return null;
+            Guid g;
+            SceneData scene;
+            if (b.Enc != null && IsGuid(b.Enc, out g) && Singleton<TemplateManager>.Instance.CampaignScenes.TryGetValue(new ResourceId(g), out scene) && HumanSceneDeck(scene as EncounterScene)) return null;
+            return "long:" + b.Merc;
+        }
+
+        /// <summary>The effects earlier battles left on the cards of the battle in progress (see DungeonLong).</summary>
+        public static string LongEffects()
+        {
+            string key = LongKey(), v;
+            return key != null && BattleRun().Vars.TryGetValue(key, out v) ? v : null;
+        }
+
+        /// <summary>The session's "endofdungeonabilities" event, at the end of a won battle (saved by OnGameEnded).</summary>
+        public static void OnLongEffects(object value)
+        {
+            string key = LongKey(), v = DungeonLong.Encode(value);
+            if (key == null || v == null) return;
+            if (v == "") BattleRun().Vars.Remove(key); else BattleRun().Vars[key] = v;
+            Debug.Log("[HexRevival] [Dungeons] until end of dungeon: " + (v == "" ? 0 : v.Split(';').Length) + " card(s) keep their effects");
+        }
+
         private static void StartBattle(Run r, string room, Step s, string enc)
         {
             string evt;
@@ -1451,6 +1506,7 @@ namespace HexRevival
                 // hint): Src.Video (KVC) shows it from the run's second win on, until the run's first defeat.
                 string w; int wins; r.Vars.TryGetValue("wins", out w); int.TryParse(w, out wins);
                 r.Vars["wins"] = (wins + 1).ToString();
+                r.Vars.Remove("lostat");
                 if (b.Reward != null) Progression.OnCampaignBattleWon(r.Champ, b.Reward, wins > 0 && Losses(r) == 0, challengeMerc);
             }
             else
@@ -1459,6 +1515,9 @@ namespace HexRevival
                 r.Outcome = Conv(r, room, b.Step.Fail);
                 // A dungeon life is lost (none in Castle Crayburn); the last one ends the run.
                 r.Vars["losses"] = (Losses(r) + 1).ToString();
+                string at; int inRow = 0;
+                if (r.Vars.TryGetValue("lostat", out at) && at.StartsWith(room + ":")) int.TryParse(at.Substring(room.Length + 1), out inRow);
+                r.Vars["lostat"] = room + ":" + (inRow + 1);
                 r.Lost = !r.Def.Starter && Losses(r) >= Lives(r.Champ);
                 if (r.Outcome == null) ShowLives(r);
             }
