@@ -20,6 +20,10 @@ namespace HexRevival
     /// the item's text is followed (cost X or less, in effect and in the card's text); whether the original server
     /// played it that way is not known.
     ///
+    /// Mystic Squirrel (GooseChase, 2026-12-31): "Unlimited" in its text and in the deck format's rules, but not in the
+    /// card's own m_Unlimited flag, which the deck editor reads (4 copies at most), nor in the PvE champions' rarity
+    /// restrictions (UnlimitedMax).
+    ///
     /// Not changed: Spirit of Retribution with Spectral Ambush Boots needs a Diamond threshold that the boots' text
     /// does not state ("[DIAMOND]:" in the card data). Players remember a balance patch adding it, as for Ethereal
     /// Coated Boots, whose text does state it (mornox, Talekith, 2026-12-09): the card data is the patched game.
@@ -58,7 +62,26 @@ namespace HexRevival
             if (count != s_LastCount) { s_LastCount = count; return false; }
 
             Ruin(tm, ability, target);
+            int unlimited = 0;
+            foreach (CardTemplate c in tm.Cards.Values)
+                if (c != null && !c.m_Unlimited && IsUnlimited(c)) { c.m_Unlimited = true; unlimited++; }
+            Debug.Log("[HexRevival] [CardFixes] Unlimited: " + unlimited + " card(s) marked");
             return true;
+        }
+
+        /// <summary>The cards the game's own deck rule lets in without a limit (DeckValidator.IsException).</summary>
+        private static bool IsUnlimited(CardTemplate c)
+        {
+            return c.m_Unlimited || (c.tac != null && c.tac.GetBool(IntAttrs.Unlimited)) || string.Equals(c.m_Name, "Mystic Squirrel", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// ChampionDeckRestriction.GetMaxCardOfTemplate (Harmony postfix): an Unlimited card the race and level allow at all
+        /// has no maximum.
+        /// </summary>
+        public static void UnlimitedMax(CardTemplate card, ref int max)
+        {
+            if (max > 0 && card != null && IsUnlimited(card)) max = int.MaxValue;
         }
 
         /// <summary>The cards holding that ability, as "guid8 name".</summary>

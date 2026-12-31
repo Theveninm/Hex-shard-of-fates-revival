@@ -53,7 +53,7 @@ PLACEHOLDER in the code, with the reasoning next to it.
 | Account level alternate arts | nothing | an alternate art card of the current set at level 22 | Src.Wiki2019 ("common alternate arts" in levels 22-26); which card and level: PLACEHOLDER |
 
 Still not done, and why: Swarm! Swarm!, Rage and Charge! (arena: they change every card's values, no card of the game
-data does it); Pappy Jasper's Whip; Mayor Galway's death; the Kraken's sea hag curses and tentacles (in-battle scenes); the Crayburn
+data does it); Pappy Jasper's Whip; Mayor Galway's death; the Crayburn
 watchtower's training battle (no encounter in the game data); Hogarth's challenge window (console only); Swiss and
 single elimination tournaments; the Wheel of Fate items, event and Kickstarter items with no source of how they were
 won; Horwich Sea's "Princess Revert" (no run shows it); the never-released content listed below.

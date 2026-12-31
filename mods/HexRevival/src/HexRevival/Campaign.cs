@@ -511,6 +511,7 @@ namespace HexRevival
             if (key == null) return;
             BattleEvents.Add(key);
             if (key == "player_end_health") NoteEndHealth(value);
+            if (key == "endofdungeonabilities") Dungeons.OnLongEffects(value);
             Debug.Log("[HexRevival] [Campaign] battle event " + key);
         }
 
@@ -521,6 +522,7 @@ namespace HexRevival
         public static void OnSessionTick(StandaloneSession ss)
         {
             if (ss == null || (int)ss.CurrentTurnPhase <= (int)Game.Shared.Mechanics.ETurnPhases.Mulligan) return;
+            DungeonLong.OnSessionTick(ss);
             if (s_BattleChamp != 0) TickShip(ss);
             if (s_Difficulty <= 0) return;
             Player ai = Cheats.FindPlayer(ss, "ai");

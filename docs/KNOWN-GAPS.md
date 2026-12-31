@@ -26,7 +26,7 @@ Here is the list of the elements that are already known to be missing or placeho
 • **Lurking Crocodile**: the race card for Coyotle, Orc, Dwarf, Shin'hare and Vennen champions is inferred (seen for Necrotic, Elf and Human only)
 • **AZ2 map battles**: a node seen on video for one faction gives the same to the other; Peterson Woods and Scamman Rock come from a player's report (not in the videos); the Victoria's Secret quest copies Midnight Special; the Mithral River quest copies the Redhand Raiders'; Mithral River (Constantina) and Sporeburg are unknown (100 gold / 100 XP). None of these is in any video available (MyHotStream, KVC, Water Elemental, JBStevenson, Vandersveldt)
 • **Scylla & Charybdis**: 1-in-3 chance per voyage that they wake (the real trigger was on the server)
-• **The Kraken**: Mayor Galway never dies (that ending was never seen); the sea hag curses and tentacles aren't reproduced
+• **The Kraken**: Mayor Galway never dies (that ending was never seen)
 • **Ruins of Kukatan**: Tomb of Omens reward and glyph puzzle are guesses (never visited on video); if you lose to Lukaz after his Behemoth is gone, the retry is against Lukaz, Laid Low (guess)
 • **Great Machine Graveyard**: your ally if you skipped Brutecrown Bluff (Vargar) and who plays first after the Roundabout's blast are guesses
 
